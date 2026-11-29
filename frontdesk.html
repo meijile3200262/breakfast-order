@@ -80,7 +80,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
    <div class="panel"><h3>🔗 QR Code 點餐</h3><p class="muted">將此 QR Code 印出，顧客掃描即可開啟點餐頁面。</p><div id="qrcode"></div><button class="secondary" id="printQr">列印 QR Code</button></div>
   </div>
   <div class="panel"><h3>📦 訂單管理 <button class="secondary" id="refreshOrders">重新整理</button></h3><div id="adminOrders"></div></div>
-  <div class="panel"><h3>🍳 商品管理</h3><div class="row"><div><label>商品名稱</label><input id="newName" placeholder="例如：火腿蛋吐司"></div><div><label>價格</label><input id="newPrice" type="number" min="1" placeholder="65"></div></div><div class="row"><div><label>分類</label><select id="newCategory"><option>經典早餐系列</option><option>烤果醬系列</option><option>餅皮系列</option><option>豆皮蛋餅系列</option><option>滿分堡系列</option><option>鬆餅堡系列</option><option>手工捲餅系列</option><option>特色系列</option><option>鐵板麵系列</option><option>沙拉&濃湯</option><option>單點系列</option><option>飲料</option></select></div><div><label>圖示（emoji）</label><input id="newEmoji" placeholder="🥪" maxlength="4"></div></div><button id="addProduct" style="margin-top:12px">新增商品</button><div id="adminProducts" style="margin-top:12px"></div></div>
+  <div class="panel"><h3>🍳 商品管理</h3><div class="row"><div><label>商品名稱</label><input id="newName" placeholder="例如：火腿蛋吐司"></div><div><label>價格</label><input id="newPrice" type="number" min="1" placeholder="65"></div></div><div class="row"><div><label>分類</label><select id="newCategory"><option>經典早餐系列</option><option>台式早餐系列</option><option>烤果醬系列</option><option>餅皮系列</option><option>豆皮蛋餅系列</option><option>滿分堡系列</option><option>鬆餅堡系列</option><option>手工捲餅系列</option><option>特色系列</option><option>鐵板麵系列</option><option>沙拉&濃湯</option><option>單點系列</option><option>飲料</option></select></div><div><label>圖示（emoji）</label><input id="newEmoji" placeholder="🥪" maxlength="4"></div></div><button id="addProduct" style="margin-top:12px">新增商品</button><div id="adminProducts" style="margin-top:12px"></div></div>
  </div>
 </section>
 </main>
@@ -133,7 +133,7 @@ async function api(action,data={},method="POST"){
   return j;
 }
 function total(){return Object.values(cart).reduce((s,line)=>s+Number(line.unitPrice||0)*line.qty,0)}
-const MENU_CATEGORIES=["經典早餐系列", "烤果醬系列", "餅皮系列", "豆皮蛋餅系列", "滿分堡系列", "鬆餅堡系列", "手工捲餅系列", "特色系列", "鐵板麵系列", "沙拉&濃湯", "單點系列", "飲料"];
+const MENU_CATEGORIES=["經典早餐系列", "台式早餐系列", "烤果醬系列", "餅皮系列", "豆皮蛋餅系列", "滿分堡系列", "鬆餅堡系列", "手工捲餅系列", "特色系列", "鐵板麵系列", "沙拉&濃湯", "單點系列", "飲料"];
 const LEGACY_CATEGORY_MAP={"吐司":"經典早餐系列","漢堡":"滿分堡系列","蛋餅":"餅皮系列","飲料":"飲料","其他":"特色系列"};
 function normalizeProductCategories(){
   products=products.map(p=>{
