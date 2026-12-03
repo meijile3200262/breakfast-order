@@ -28,6 +28,7 @@ label{font-size:13px;color:#555;display:block;margin:10px 0 5px}.row{display:fle
 .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:12px 18px;border-radius:12px;display:none;z-index:20}
 #qrcode{display:flex;justify-content:center;padding:12px}
+#backTop{position:fixed;right:18px;bottom:22px;width:48px;height:48px;padding:0;border-radius:50%;font-size:22px;line-height:48px;box-shadow:0 6px 18px #0003;z-index:15;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .2s,transform .2s}#backTop.show{opacity:1;pointer-events:auto;transform:none}
 footer{text-align:center;color:#888;font-size:12px;padding:30px}
 .modal-backdrop{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
 .modal-backdrop.show{display:flex}.modal{background:#fff;width:min(520px,100%);max-height:90vh;overflow:auto;border-radius:18px;padding:20px;box-shadow:0 16px 50px #0003}
@@ -75,7 +76,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
    <div class="panel"><h3>🔗 QR Code 點餐</h3><p class="muted">將此 QR Code 印出，顧客掃描即可開啟點餐頁面。</p><div id="qrcode"></div><button class="secondary" id="printQr">列印 QR Code</button></div>
   </div>
   <div class="panel"><h3>📦 訂單管理 <button class="secondary" id="refreshOrders">重新整理</button></h3><div id="adminOrders"></div></div>
-  <div class="panel"><h3>🍳 商品管理</h3><div class="row"><div><label>商品名稱</label><input id="newName" placeholder="例如：火腿蛋吐司"></div><div><label>價格</label><input id="newPrice" type="number" min="1" placeholder="65"></div></div><div class="row"><div><label>分類</label><select id="newCategory"><option>經典早餐系列</option><option>台式早餐系列</option><option>早午餐精選</option><option>主廚推薦</option><option>烤果醬系列</option><option>餅皮系列</option><option>豆皮蛋餅系列</option><option>滿分堡系列</option><option>鬆餅堡系列</option><option>手工捲餅系列</option><option>義大利麵</option><option>鍋燒麵</option><option>鐵板麵系列</option><option>沙拉&濃湯</option><option>單點系列</option><option>飲料</option></select></div><div><label>圖示（emoji）</label><input id="newEmoji" placeholder="🥪" maxlength="4"></div></div><button id="addProduct" style="margin-top:12px">新增商品</button><div id="adminProducts" style="margin-top:12px"></div></div>
+  <div class="panel"><h3>🍳 商品管理</h3><div class="row"><div><label>商品名稱</label><input id="newName" placeholder="例如：火腿蛋吐司"></div><div><label>價格</label><input id="newPrice" type="number" min="1" placeholder="65"></div></div><div class="row"><div><label>分類</label><select id="newCategory"><option>早午餐精選</option><option>主廚推薦</option><option>經典早餐系列</option><option>滿分堡系列</option><option>鬆餅堡系列</option><option>烤果醬系列</option><option>餅皮系列</option><option>豆皮蛋餅系列</option><option>手工捲餅系列</option><option>台式早餐系列</option><option>鐵板麵系列</option><option>鍋燒麵系列</option><option>義大利麵</option><option>沙拉&濃湯</option><option>單點系列</option><option>飲料</option></select></div><div><label>圖示（emoji）</label><input id="newEmoji" placeholder="🥪" maxlength="4"></div></div><button id="addProduct" style="margin-top:12px">新增商品</button><div id="adminProducts" style="margin-top:12px"></div></div>
  </div>
 </section>
 </main>
@@ -87,7 +88,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   <textarea id="itemNote" rows="2" placeholder="例如：不要美乃滋、吐司烤酥一點"></textarea>
   <div class="total" id="optionPrice">合計 NT$0</div>
   <button id="confirmAdd" style="width:100%" type="button">加入購物車</button>
-</div></div><div id="toast"></div>
+</div></div><div id="toast"></div><button id="backTop" type="button" aria-label="回到最上面" title="回到最上面">↑</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 // 請將下方網址換成部署後的 Apps Script 網頁應用程式網址；所有裝置共用同一個網址。
@@ -127,8 +128,8 @@ async function api(action,data={},method="POST"){
   return j;
 }
 function total(){return Object.values(cart).reduce((s,line)=>s+Number(line.unitPrice||0)*line.qty,0)}
-const MENU_CATEGORIES=["經典早餐系列", "台式早餐系列", "早午餐精選", "主廚推薦", "烤果醬系列", "餅皮系列", "豆皮蛋餅系列", "滿分堡系列", "鬆餅堡系列", "手工捲餅系列", "義大利麵", "鍋燒麵", "鐵板麵系列", "沙拉&濃湯", "單點系列", "飲料"];
-const LEGACY_CATEGORY_MAP={"吐司":"經典早餐系列","漢堡":"滿分堡系列","蛋餅":"餅皮系列","飲料":"飲料","其他":"單點系列","特色系列":"單點系列"};
+const MENU_CATEGORIES=["早午餐精選", "主廚推薦", "經典早餐系列", "滿分堡系列", "鬆餅堡系列", "烤果醬系列", "餅皮系列", "豆皮蛋餅系列", "手工捲餅系列", "台式早餐系列", "鐵板麵系列", "鍋燒麵系列", "義大利麵", "沙拉&濃湯", "單點系列", "飲料"];
+const LEGACY_CATEGORY_MAP={"吐司":"經典早餐系列","漢堡":"滿分堡系列","蛋餅":"餅皮系列","飲料":"飲料","其他":"單點系列","特色系列":"單點系列","鍋燒麵":"鍋燒麵系列"};
 function normalizeProductCategories(){
   products=products.map(p=>{
     if(MENU_CATEGORIES.includes(p.category))return p;
@@ -404,6 +405,9 @@ async function refreshAdminOrdersOnly(){
 }
 // 自動更新只刷新訂單，不重畫商品編輯器，避免輸入時焦點與畫面位置突然跳動。
 setInterval(refreshAdminOrdersOnly,15000);
+const backTop=$("backTop");
+window.addEventListener("scroll",()=>backTop.classList.toggle("show",window.scrollY>400),{passive:true});
+backTop.onclick=()=>window.scrollTo({top:0,behavior:"smooth"});
 loadProducts();renderCart();
 
 </script>
