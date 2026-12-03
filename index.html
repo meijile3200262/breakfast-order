@@ -128,7 +128,7 @@ async function api(action,data={},method="POST"){
   return j;
 }
 function total(){return Object.values(cart).reduce((s,line)=>s+Number(line.unitPrice||0)*line.qty,0)}
-const MENU_CATEGORIES=["早午餐精選", "主廚推薦", "經典早餐系列", "滿分堡系列", "鬆餅堡系列", "烤果醬系列", "餅皮系列", "豆皮蛋餅系列", "手工捲餅系列", "台式早餐系列", "鐵板麵系列", "鍋燒麵系列", "義大利麵", "沙拉&濃湯", "單點系列", "飲料"];
+const MENU_CATEGORIES=["套餐", "蛋包飯 、燉飯", "經典早餐系列", "滿分堡系列", "鬆餅堡系列", "烤果醬系列", "餅皮系列", "豆皮蛋餅系列", "手工捲餅系列", "台式早餐系列", "鐵板麵系列", "鍋燒麵系列", "義大利麵", "沙拉&濃湯", "單點系列", "飲料"];
 const LEGACY_CATEGORY_MAP={"吐司":"經典早餐系列","漢堡":"滿分堡系列","蛋餅":"餅皮系列","飲料":"飲料","其他":"單點系列","特色系列":"單點系列","鍋燒麵":"鍋燒麵系列"};
 function normalizeProductCategories(){
   products=products.map(p=>{
