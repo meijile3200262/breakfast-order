@@ -18,6 +18,7 @@ main{max-width:1080px;margin:22px auto;padding:0 16px}.hero{background:var(--sof
 .categories{display:flex;gap:8px;overflow:auto;padding:4px 0 14px}.categories button{white-space:nowrap;background:white;color:#555;border:1px solid var(--line)}.categories button.active{background:var(--ink);color:#fff}.subcats{padding:0 0 12px}.subcats:empty{display:none}.subcats button{font-size:14px;padding:6px 12px;border-radius:999px;background:#fff7ec;border-color:#f0d9b8}.subcats button.active{background:var(--ink);border-color:var(--ink)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
 .card{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden}.foodpic{height:130px;background:#f5eee8;display:grid;place-items:center;font-size:54px}
+.foodpic{position:relative;overflow:hidden}.foodpic.has-img{height:auto;aspect-ratio:3/2;background:#eee}.foodpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .cardbody{padding:14px}.card h3{margin:0 0 5px}.price{font-weight:850;color:#b96a2c;font-size:18px}.cardfoot{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
 .panel{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
 input,select,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:10px;font:inherit;background:white}
@@ -93,7 +94,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 // 請將下方網址換成部署後的 Apps Script 網頁應用程式網址；所有裝置共用同一個網址。
-const API_URL = "https://script.google.com/macros/s/AKfycbyQjz9M8mtrATYSgUtpc_OWNlg2mtQIPlTHTaWtFWALQ2DUqTy2Vx4vMBFwLAb5SBAMBg/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbyRW0SsPiu-CzPTqzpNq4mMg5kwmkiSsQJL2REdIynjO1TRQuMuJFlOnTRc4o56G5_ylQ/exec";
 const $=id=>document.getElementById(id);
 let products=[], cart={}, category="全部", subcat="全部", adminOn=false, adminKey=sessionStorage.getItem("mgAdminKey")||"", optionProduct=null;
 let submittingOrder=false;
@@ -158,8 +159,11 @@ function renderCats(){
   document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{category=b.dataset.cat;subcat="全部";renderCats();renderProducts()});
   renderSubcats();
 }
+// 商品圖片：可填完整網址（https://…），或只填檔名（會到 images 資料夾找，例如 火腿蛋餅.jpg）。
+function imgSrc(v){v=String(v||"").trim();if(!v)return "";if(/^(https?:|data:|\/|\.\/|\.\.\/)/i.test(v))return v;if(/^images\//i.test(v))return encodeURI(v);return "images/"+encodeURI(v)}
+function foodPic(p){const src=imgSrc(p.image),emo=esc(p.emoji||"🍽️");return src?`<div class="foodpic has-img"><img src="${esc(src)}" alt="${esc(p.name)}" loading="lazy" data-emoji="${emo}" onerror="this.parentNode.classList.remove('has-img');this.parentNode.textContent=this.dataset.emoji"></div>`:`<div class="foodpic">${emo}</div>`}
 function renderProducts(){
-  $("products").innerHTML=products.filter(p=>(category==="全部"||p.category===category)&&(category!=="經典早餐系列"||subcat==="全部"||subOf(p)===subcat)).map(p=>`<article class="card"><div class="foodpic">${esc(p.emoji||"🍽️")}</div><div class="cardbody"><h3>${esc(p.name)}</h3><div class="muted">${esc(p.desc||"美味現做")}</div><div class="cardfoot"><span class="price">${money(p.price)}</span><button data-add="${p.id}">${p.options&&p.options.length?"選規格":"加入"}</button></div></div></article>`).join("");
+  $("products").innerHTML=products.filter(p=>(category==="全部"||p.category===category)&&(category!=="經典早餐系列"||subcat==="全部"||subOf(p)===subcat)).map(p=>`<article class="card">${foodPic(p)}<div class="cardbody"><h3>${esc(p.name)}</h3><div class="muted">${esc(p.desc||"美味現做")}</div><div class="cardfoot"><span class="price">${money(p.price)}</span><button data-add="${p.id}">${p.options&&p.options.length?"選規格":"加入"}</button></div></div></article>`).join("");
   document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>openProductOptions(b.dataset.add));
 }
 function isMulti(g){return g.multi===true||g.name==="加料"}

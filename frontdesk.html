@@ -18,6 +18,7 @@ main{max-width:1080px;margin:22px auto;padding:0 16px}.hero{background:var(--sof
 .categories{display:flex;gap:8px;overflow:auto;padding:4px 0 14px}.categories button{white-space:nowrap;background:white;color:#555;border:1px solid var(--line)}.categories button.active{background:var(--ink);color:#fff}.subcats{padding:0 0 12px}.subcats:empty{display:none}.subcats button{font-size:14px;padding:6px 12px;border-radius:999px;background:#fff7ec;border-color:#f0d9b8}.subcats button.active{background:var(--ink);border-color:var(--ink)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
 .card{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden}.foodpic{height:130px;background:#f5eee8;display:grid;place-items:center;font-size:54px}
+.foodpic{position:relative;overflow:hidden}.foodpic.has-img{height:auto;aspect-ratio:3/2;background:#eee}.foodpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .cardbody{padding:14px}.card h3{margin:0 0 5px}.price{font-weight:850;color:#b96a2c;font-size:18px}.cardfoot{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
 .panel{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
 input,select,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:10px;font:inherit;background:white}
@@ -36,7 +37,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 .option-group label input{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
 .option-group label.selected{background:#fff1d6;border-color:#f5a623;color:#8a4b00;font-weight:700;box-shadow:0 0 0 2px #f5a62333}
 .option-group label:active{transform:scale(.97)}
-.option-group input{width:auto}.admin-product{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.option-group input{width:auto}.admin-product{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}.img-edit{display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:center;margin:8px 0}.img-edit .thumb{width:72px;height:72px;border-radius:10px;background:#f5eee8;display:grid;place-items:center;font-size:30px;overflow:hidden}.img-edit .thumb img{width:100%;height:100%;object-fit:cover}
 .admin-product .group-editor{background:#fafafa;border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}.admin-product .choice-row{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:center;margin:8px 0}.admin-product .group-head{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}.admin-product .small-btn{padding:8px 11px;font-size:13px}.admin-product .required-toggle{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px}.admin-product .required-toggle input{width:auto}.admin-product .muted{margin:6px 0}@media(max-width:520px){.admin-product .group-head{grid-template-columns:1fr 1fr}.admin-product .group-head input{grid-column:1/-1}.admin-product .choice-row{grid-template-columns:1fr 82px auto}}
 @media(max-width:650px){.admin-grid{grid-template-columns:1fr}.top{align-items:flex-start}.brand{font-size:19px}.wrap{padding:12px}main{padding:0 12px}}
 
@@ -83,7 +84,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
    <div class="panel"><h3>🔗 QR Code 點餐</h3><p class="muted">將此 QR Code 印出，顧客掃描即可開啟點餐頁面。</p><div id="qrcode"></div><button class="secondary" id="printQr">列印 QR Code</button></div>
   </div>
   <div class="panel"><h3>📦 訂單管理 <button class="secondary" id="refreshOrders">重新整理</button></h3><div id="adminOrders"></div></div>
-  <div class="panel"><h3>🍳 商品管理</h3><div class="row"><div><label>商品名稱</label><input id="newName" placeholder="例如：火腿蛋吐司"></div><div><label>價格</label><input id="newPrice" type="number" min="1" placeholder="65"></div></div><div class="row"><div><label>分類</label><select id="newCategory"><option>套餐</option><option>義大利麵</option><option>蛋包飯、燉飯</option><option>經典早餐系列</option><option>滿分堡系列</option><option>鬆餅堡系列</option><option>烤果醬系列</option><option>餅皮系列</option><option>豆皮蛋餅系列</option><option>手工捲餅系列</option><option>台式早餐系列</option><option>鐵板麵系列</option><option>鍋燒麵系列</option><option>沙拉&濃湯</option><option>單點系列</option><option>飲料</option></select></div><div><label>圖示（emoji）</label><input id="newEmoji" placeholder="🥪" maxlength="4"></div></div><button id="addProduct" style="margin-top:12px">新增商品</button><div id="adminProducts" style="margin-top:12px"></div></div>
+  <div class="panel"><h3>🍳 商品管理</h3><div class="row"><div><label>商品名稱</label><input id="newName" placeholder="例如：火腿蛋吐司"></div><div><label>價格</label><input id="newPrice" type="number" min="1" placeholder="65"></div></div><div class="row"><div><label>分類</label><select id="newCategory"><option>套餐</option><option>義大利麵</option><option>蛋包飯、燉飯</option><option>經典早餐系列</option><option>滿分堡系列</option><option>鬆餅堡系列</option><option>烤果醬系列</option><option>餅皮系列</option><option>豆皮蛋餅系列</option><option>手工捲餅系列</option><option>台式早餐系列</option><option>鐵板麵系列</option><option>鍋燒麵系列</option><option>沙拉&濃湯</option><option>單點系列</option><option>飲料</option></select></div><div><label>圖示（emoji）</label><input id="newEmoji" placeholder="🥪" maxlength="4"></div></div><label>商品圖片網址（選填；也可以新增後在下方商品按「上傳照片」）</label><input id="newImage" placeholder="https://…"><button id="addProduct" style="margin-top:12px">新增商品</button><div id="adminProducts" style="margin-top:12px"></div></div>
  </div>
 </section>
 </main>
@@ -99,7 +100,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 // 請將下方網址換成部署後的 Apps Script 網頁應用程式網址；所有裝置共用同一個網址。
-const API_URL = "https://script.google.com/macros/s/AKfycbygbez2n2ocbjtQjPS5MHJMQjipYNB0dVvAG8-Zdhs0v1kZUsrxrZs-bShkDAAOOocSPQ/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbyRW0SsPiu-CzPTqzpNq4mMg5kwmkiSsQJL2REdIynjO1TRQuMuJFlOnTRc4o56G5_ylQ/exec";
 const $=id=>document.getElementById(id);
 let products=[], cart={}, category="全部", subcat="全部", adminOn=false, adminKey=sessionStorage.getItem("mgAdminKey")||"", optionProduct=null;
 let knownOrderIds=null, soundEnabled=false, audioContext=null;
@@ -165,8 +166,11 @@ function renderCats(){
   document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{category=b.dataset.cat;subcat="全部";renderCats();renderProducts()});
   renderSubcats();
 }
+// 商品圖片：可填完整網址（https://…），或只填檔名（會到 images 資料夾找，例如 火腿蛋餅.jpg）。
+function imgSrc(v){v=String(v||"").trim();if(!v)return "";if(/^(https?:|data:|\/|\.\/|\.\.\/)/i.test(v))return v;if(/^images\//i.test(v))return encodeURI(v);return "images/"+encodeURI(v)}
+function foodPic(p){const src=imgSrc(p.image),emo=esc(p.emoji||"🍽️");return src?`<div class="foodpic has-img"><img src="${esc(src)}" alt="${esc(p.name)}" loading="lazy" data-emoji="${emo}" onerror="this.parentNode.classList.remove('has-img');this.parentNode.textContent=this.dataset.emoji"></div>`:`<div class="foodpic">${emo}</div>`}
 function renderProducts(){
-  $("products").innerHTML=products.filter(p=>(category==="全部"||p.category===category)&&(category!=="經典早餐系列"||subcat==="全部"||subOf(p)===subcat)).map(p=>`<article class="card"><div class="foodpic">${esc(p.emoji||"🍽️")}</div><div class="cardbody"><h3>${esc(p.name)}</h3><div class="muted">${esc(p.desc||"美味現做")}</div><div class="cardfoot"><span class="price">${money(p.price)}</span><button data-add="${p.id}">${p.options&&p.options.length?"選規格":"加入"}</button></div></div></article>`).join("");
+  $("products").innerHTML=products.filter(p=>(category==="全部"||p.category===category)&&(category!=="經典早餐系列"||subcat==="全部"||subOf(p)===subcat)).map(p=>`<article class="card">${foodPic(p)}<div class="cardbody"><h3>${esc(p.name)}</h3><div class="muted">${esc(p.desc||"美味現做")}</div><div class="cardfoot"><span class="price">${money(p.price)}</span><button data-add="${p.id}">${p.options&&p.options.length?"選規格":"加入"}</button></div></div></article>`).join("");
   document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>openProductOptions(b.dataset.add));
 }
 function isMulti(g){return g.multi===true||g.name==="加料"}
@@ -310,18 +314,30 @@ function groupEditorHtml(g, gi){
     <button type="button" class="secondary small-btn" data-add-choice>＋ 新增內容</button>
   </div>`;
 }
+// 上傳前先把照片縮到最長邊 800 像素、轉成 JPG，手機拍的大照片也能很快傳完。
+async function shrinkImage(file,max=800){
+  const url=URL.createObjectURL(file),img=new Image();
+  try{await new Promise((ok,bad)=>{img.onload=ok;img.onerror=()=>bad(Error("無法讀取這張圖片，請換 JPG 或 PNG"));img.src=url});}
+  finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}
+  const r=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+  const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*r);c.height=Math.round(img.naturalHeight*r);
+  const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg",0.82).split(",")[1];
+}
 function renderAdminProducts(){
   $("adminProducts").innerHTML=products.map(p=>`<div class="admin-product" data-product="${p.id}">
     <div class="row" style="align-items:center">
       <div><b>${esc(p.emoji)} ${esc(p.name)}｜${money(p.price)}</b><div class="muted">基本價格：${money(p.price)}</div></div>
       <button class="danger small-btn" data-del="${p.id}">刪除商品</button>
     </div>
+    <div class="img-edit"><div class="thumb" data-thumb>${imgSrc(p.image)?`<img src="${esc(imgSrc(p.image))}" alt="" onerror="this.parentNode.textContent='⚠️'">`:esc(p.emoji||"🍽️")}</div>
+      <div><label style="margin-top:0">商品圖片（按「上傳照片」自動填入；留白＝顯示圖示）</label><div class="row" style="align-items:center"><input data-image placeholder="上傳後自動填入網址" value="${esc(p.image||"")}"><button type="button" class="secondary small-btn" style="flex:0 0 auto" data-upload-image>📷 上傳照片</button></div><input type="file" accept="image/*" data-image-file hidden></div></div>
     <h4>進階選單設定</h4>
     <p class="muted">例如：飲料冰度、甜度、加蛋、加起司。每個選項可設定是否必選及加價。</p>
     <div class="groups">${(p.options||[]).map((g,gi)=>groupEditorHtml(g,gi)).join("")}</div>
     <div class="row" style="margin-top:10px">
       <button type="button" class="secondary" data-add-group>＋ 新增選項群組</button>
-      <button type="button" data-save-options="${p.id}">儲存此商品設定</button>
+      <button type="button" data-save-options="${p.id}">儲存此商品設定（含圖片）</button>
     </div>
   </div>`).join("");
 
@@ -333,10 +349,31 @@ function renderAdminProducts(){
     catch(e){products=old;renderAdminProducts();toast("刪除失敗："+e.message)}
   });
 
+  $("adminProducts").onchange=async e=>{
+    if(!e.target.matches("[data-image-file]"))return;
+    const file=e.target.files&&e.target.files[0];e.target.value="";if(!file)return;
+    const card=e.target.closest(".admin-product"),btn=card.querySelector("[data-upload-image]"),inp=card.querySelector("[data-image]");
+    const p=products.find(x=>String(x.id)===String(card.dataset.product));
+    btn.disabled=true;btn.textContent="上傳中…";
+    try{
+      const data=await shrinkImage(file);
+      const r=await api("uploadImage",{name:p?p.name:"product",data});
+      inp.value=r.url;inp.dispatchEvent(new Event("input",{bubbles:true}));
+      card.querySelector("[data-save-options]").click();   // 自動儲存，顧客端馬上看得到
+    }catch(err){toast("上傳失敗："+err.message)}
+    finally{btn.disabled=false;btn.textContent="📷 上傳照片"}
+  };
+  $("adminProducts").oninput=e=>{
+    if(!e.target.matches("[data-image]"))return;
+    const thumb=e.target.closest(".admin-product").querySelector("[data-thumb]"),src=imgSrc(e.target.value);
+    thumb.innerHTML=src?`<img src="${esc(src)}" alt="" onerror="this.parentNode.textContent='⚠️'">`:"🍽️";
+  };
   $("adminProducts").onclick=async e=>{
     const btn=e.target.closest("button");if(!btn)return;
     const card=btn.closest(".admin-product");if(!card)return;
-    if(btn.hasAttribute("data-add-group")){
+    if(btn.hasAttribute("data-upload-image")){
+      card.querySelector("[data-image-file]").click();
+    } else if(btn.hasAttribute("data-add-group")){
       const oldY=window.scrollY,wrap=card.querySelector(".groups");
       wrap.insertAdjacentHTML("beforeend",groupEditorHtml({name:"",required:true,choices:[{name:"",price:0}]},wrap.children.length));
       const target=wrap.lastElementChild?.querySelector("[data-group-name]");
@@ -374,6 +411,7 @@ function renderAdminProducts(){
           return {name,required,choices};
         });
         p.options=groups;
+        p.image=card.querySelector("[data-image]").value.trim();
         await api("saveProducts",{products});
         const refreshed=await api("products",{},"GET");
         products=refreshed.products||products;
@@ -395,9 +433,9 @@ $("refreshOrders").onclick=loadAdmin;
 $("addProduct").onclick=async()=>{
  let name=$("newName").value.trim(),price=Number($("newPrice").value);
  if(!name||price<=0)return toast("請輸入正確商品名稱及價格");
- const newProduct={id:Date.now(),name,price,category:$("newCategory").value,emoji:$("newEmoji").value||"🍽️",desc:"美味現做",options:[]};
+ const newProduct={id:Date.now(),name,price,category:$("newCategory").value,emoji:$("newEmoji").value||"🍽️",image:$("newImage").value.trim(),desc:"美味現做",options:[]};
  products.push(newProduct);
- try{await api("saveProducts",{products});renderCats();renderProducts();renderAdminProducts();$("newName").value=$("newPrice").value=$("newEmoji").value="";toast("商品已新增，所有裝置同步完成")}
+ try{await api("saveProducts",{products});renderCats();renderProducts();renderAdminProducts();$("newName").value=$("newPrice").value=$("newEmoji").value=$("newImage").value="";toast("商品已新增，所有裝置同步完成")}
  catch(e){products=products.filter(p=>String(p.id)!==String(newProduct.id));toast("新增失敗："+e.message)}
 };
 function makeQr(){
