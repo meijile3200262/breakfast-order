@@ -29,6 +29,7 @@ label{font-size:13px;color:#555;display:block;margin:10px 0 5px}.row{display:fle
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:12px 18px;border-radius:12px;display:none;z-index:20}
 #qrcode{display:flex;justify-content:center;padding:12px}
 #backTop{position:fixed;right:18px;bottom:22px;width:48px;height:48px;padding:0;border-radius:50%;font-size:22px;line-height:48px;box-shadow:0 6px 18px #0003;z-index:15;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .2s,transform .2s}#backTop.show{opacity:1;pointer-events:auto;transform:none}
+.storeinfo{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.storeinfo a{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #f0d9b8;border-radius:12px;padding:9px 13px;color:var(--ink);text-decoration:none;font-weight:700;font-size:15px}.storeinfo a:active{transform:scale(.97)}
 footer{text-align:center;color:#888;font-size:12px;padding:30px}
 .modal-backdrop{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
 .modal-backdrop.show{display:flex}.modal{background:#fff;width:min(520px,100%);max-height:90vh;overflow:auto;border-radius:18px;padding:20px;box-shadow:0 16px 50px #0003}
@@ -53,7 +54,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 </div></header>
 <main>
 <section id="shopView">
- <div class="hero"><h1>今天想吃點什麼？</h1><div class="muted">選好餐點後送出訂單，店家確認後即可取餐。</div></div>
+ <div class="hero"><h1>今天想吃點什麼？</h1><div class="muted">選好餐點後送出訂單，店家確認後即可取餐。</div><div class="storeinfo"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E6%A1%83%E5%9C%92%E5%B8%82%E9%BE%9C%E5%B1%B1%E5%8D%80%E5%B1%B1%E9%B6%AF%E8%B7%AF41%E8%99%9F" target="_blank" rel="noopener">📍 桃園市龜山區山鶯路41號</a><a href="tel:033200262">📞 (03)3200262</a><a href="tel:0908598272">📱 0908-598-272</a></div></div>
  <div class="categories" id="categories"></div><div class="categories subcats" id="subcategories"></div><div class="grid" id="products"></div>
  <div class="panel" id="cartPanel" style="margin-top:20px"><h2>🛒 我的購物車</h2><div id="cartItems" class="muted">目前尚未選購商品</div>
   <div class="total" id="cartTotal">合計 NT$0</div>
@@ -80,7 +81,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
  </div>
 </section>
 </main>
-<footer>美吉樂早餐線上點餐系統｜著作權歸Ccy所有</footer>
+<footer>美吉樂早餐｜桃園市龜山區山鶯路41號｜(03)3200262｜0908-598-272<br>美吉樂早餐線上點餐系統｜著作權歸Ccy所有</footer>
 <div class="modal-backdrop" id="optionModal"><div class="modal">
   <div class="row" style="align-items:center"><h2 id="optionTitle">餐點客製化</h2><button class="secondary" id="closeOptionModal" type="button">關閉</button></div>
   <div id="optionFields"></div>
@@ -92,7 +93,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 // 請將下方網址換成部署後的 Apps Script 網頁應用程式網址；所有裝置共用同一個網址。
-const API_URL = "https://script.google.com/macros/s/AKfycbygbez2n2ocbjtQjPS5MHJMQjipYNB0dVvAG8-Zdhs0v1kZUsrxrZs-bShkDAAOOocSPQ/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbyQjz9M8mtrATYSgUtpc_OWNlg2mtQIPlTHTaWtFWALQ2DUqTy2Vx4vMBFwLAb5SBAMBg/exec";
 const $=id=>document.getElementById(id);
 let products=[], cart={}, category="全部", subcat="全部", adminOn=false, adminKey=sessionStorage.getItem("mgAdminKey")||"", optionProduct=null;
 let submittingOrder=false;
