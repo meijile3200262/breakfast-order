@@ -94,7 +94,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 // 請將下方網址換成部署後的 Apps Script 網頁應用程式網址；所有裝置共用同一個網址。
-const API_URL = "https://script.google.com/macros/s/AKfycbyRW0SsPiu-CzPTqzpNq4mMg5kwmkiSsQJL2REdIynjO1TRQuMuJFlOnTRc4o56G5_ylQ/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbyQjz9M8mtrATYSgUtpc_OWNlg2mtQIPlTHTaWtFWALQ2DUqTy2Vx4vMBFwLAb5SBAMBg/exec";
 const $=id=>document.getElementById(id);
 let products=[], cart={}, category="全部", subcat="全部", adminOn=false, adminKey=sessionStorage.getItem("mgAdminKey")||"", optionProduct=null;
 let submittingOrder=false;
@@ -142,13 +142,14 @@ function normalizeProductCategories(){
     return {...p,category};
   });
 }
-const CLASSIC_SUBS=["吐司","漢堡","湯種","乳酪","丹麥","可頌"];
-function subOf(p){return p.category==="經典早餐系列"?(CLASSIC_SUBS.find(s=>String(p.name||"").endsWith(s))||"其他"):""}
+// 有第二排小分類的分類：商品名稱結尾是哪個字，就歸到哪個小分類。
+const SUBCATS={"經典早餐系列":["吐司","漢堡","湯種","乳酪","丹麥","可頌"],"餅皮系列":["蛋餅","河粉","蔥抓餅"]};
+function subOf(p){const list=SUBCATS[p.category];return list?(list.find(s=>String(p.name||"").endsWith(s))||"其他"):""}
 function renderSubcats(){
-  const box=$("subcategories");
-  if(category!=="經典早餐系列"){box.innerHTML="";return}
+  const box=$("subcategories"),list=SUBCATS[category];
+  if(!list){box.innerHTML="";return}
   const present=new Set(products.filter(p=>p.category===category).map(subOf));
-  const subs=["全部",...CLASSIC_SUBS.filter(s=>present.has(s)),...(present.has("其他")?["其他"]:[])];
+  const subs=["全部",...list.filter(s=>present.has(s)),...(present.has("其他")?["其他"]:[])];
   if(!subs.includes(subcat))subcat="全部";
   box.innerHTML=subs.map(s=>`<button class="${s===subcat?'active':''}" data-sub="${esc(s)}">${esc(s)}</button>`).join("");
   box.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{subcat=b.dataset.sub;renderSubcats();renderProducts()});
@@ -163,7 +164,7 @@ function renderCats(){
 function imgSrc(v){v=String(v||"").trim();if(!v)return "";if(/^(https?:|data:|\/|\.\/|\.\.\/)/i.test(v))return v;if(/^images\//i.test(v))return encodeURI(v);return "images/"+encodeURI(v)}
 function foodPic(p){const src=imgSrc(p.image),emo=esc(p.emoji||"🍽️");return src?`<div class="foodpic has-img"><img src="${esc(src)}" alt="${esc(p.name)}" loading="lazy" data-emoji="${emo}" onerror="this.parentNode.classList.remove('has-img');this.parentNode.textContent=this.dataset.emoji"></div>`:`<div class="foodpic">${emo}</div>`}
 function renderProducts(){
-  $("products").innerHTML=products.filter(p=>(category==="全部"||p.category===category)&&(category!=="經典早餐系列"||subcat==="全部"||subOf(p)===subcat)).map(p=>`<article class="card">${foodPic(p)}<div class="cardbody"><h3>${esc(p.name)}</h3><div class="muted">${esc(p.desc||"美味現做")}</div><div class="cardfoot"><span class="price">${money(p.price)}</span><button data-add="${p.id}">${p.options&&p.options.length?"選規格":"加入"}</button></div></div></article>`).join("");
+  $("products").innerHTML=products.filter(p=>(category==="全部"||p.category===category)&&(!SUBCATS[category]||subcat==="全部"||subOf(p)===subcat)).map(p=>`<article class="card">${foodPic(p)}<div class="cardbody"><h3>${esc(p.name)}</h3><div class="muted">${esc(p.desc||"美味現做")}</div><div class="cardfoot"><span class="price">${money(p.price)}</span><button data-add="${p.id}">${p.options&&p.options.length?"選規格":"加入"}</button></div></div></article>`).join("");
   document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>openProductOptions(b.dataset.add));
 }
 function isMulti(g){return g.multi===true||g.name==="加料"}
