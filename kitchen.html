@@ -17,7 +17,7 @@ input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font:inhe
 <section id="board" class="hidden"><div class="top" style="margin-bottom:14px"><div><b>製作中的訂單</b><div class="sub">每 5 秒自動更新</div></div><button id="refresh" type="button">立即刷新</button></div><div id="orders" class="grid"></div></section>
 </main><div id="toast"></div>
 <script>
-const API_URL='https://script.google.com/macros/s/AKfycbxMaC0UT7n4JRO0eIVNE_Uva0hdzipT09FHzSjeaQmGibuMFkb0A2mpqG71697x2LSkwA/exec';const $=id=>document.getElementById(id);let adminKey="",seen=[];
+const API_URL='https://script.google.com/macros/s/AKfycbyRW0SsPiu-CzPTqzpNq4mMg5kwmkiSsQJL2REdIynjO1TRQuMuJFlOnTRc4o56G5_ylQ/exec';const $=id=>document.getElementById(id);let adminKey="",seen=[];
 const money=n=>"NT$"+Number(n||0).toLocaleString("zh-TW");
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2500)}
