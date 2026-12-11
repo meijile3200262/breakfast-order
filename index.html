@@ -1,420 +1,514 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff">
-<title>美吉樂早餐｜顧客點餐</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4d36">
+<title>美吉樂早午餐｜線上點餐</title>
 <style>
-:root{--ink:#242424;--muted:#777;--line:#ececec;--accent:#e58b45;--soft:#fff5ec;--green:#23845b}
-*{box-sizing:border-box}body{margin:0;background:#fafafa;color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}
-header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-.wrap{max-width:1080px;margin:auto;padding:16px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:22px;font-weight:850}.brand small{display:block;font-size:12px;color:var(--muted);font-weight:500}
-button,.btn{border:0;border-radius:12px;padding:11px 15px;background:var(--accent);color:white;font-weight:750;cursor:pointer}
-button.secondary{background:#f0f0f0;color:#333}button.danger{background:#b94444}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.tabs button{background:#f3f3f3;color:#555}.tabs button.active{background:var(--ink);color:white}
-main{max-width:1080px;margin:22px auto;padding:0 16px}.hero{background:var(--soft);padding:22px;border-radius:18px;margin-bottom:18px}
-.hero h1{margin:0 0 6px;font-size:25px}.muted{color:var(--muted);font-size:14px}
-.categories{display:flex;gap:8px;overflow:auto;padding:4px 0 14px}.categories button{white-space:nowrap;background:white;color:#555;border:1px solid var(--line)}.categories button.active{background:var(--ink);color:#fff}.subcats{padding:0 0 12px}.subcats:empty{display:none}.subcats button{font-size:14px;padding:6px 12px;border-radius:999px;background:#fff7ec;border-color:#f0d9b8}.subcats button.active{background:var(--ink);border-color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
-.card{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden}.foodpic{height:130px;background:#f5eee8;display:grid;place-items:center;font-size:54px}
-.foodpic{position:relative;overflow:hidden}.foodpic.has-img{height:auto;aspect-ratio:3/2;background:#eee}.foodpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.cardbody{padding:14px}.card h3{margin:0 0 5px}.price{font-weight:850;color:#b96a2c;font-size:18px}.cardfoot{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
-.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
-input,select,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:10px;font:inherit;background:white}
-label{font-size:13px;color:#555;display:block;margin:10px 0 5px}.row{display:flex;gap:10px}.row>*{flex:1}
-.cartline,.orderline{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
-.total{font-size:21px;font-weight:900;text-align:right;padding:14px 0}
-.hidden{display:none!important}.pill{font-size:12px;background:#f2f2f2;border-radius:99px;padding:4px 9px}.status{color:var(--green);font-weight:700}
-.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:12px 18px;border-radius:12px;display:none;z-index:20}
-#qrcode{display:flex;justify-content:center;padding:12px}
-#backTop{position:fixed;right:18px;bottom:22px;width:48px;height:48px;padding:0;border-radius:50%;font-size:22px;line-height:48px;box-shadow:0 6px 18px #0003;z-index:15;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .2s,transform .2s}#backTop.show{opacity:1;pointer-events:auto;transform:none}
-.storeinfo{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.storeinfo a{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #f0d9b8;border-radius:12px;padding:9px 13px;color:var(--ink);text-decoration:none;font-weight:700;font-size:15px}.storeinfo a:active{transform:scale(.97)}
-footer{text-align:center;color:#888;font-size:12px;padding:30px}
-.modal-backdrop{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
-.modal-backdrop.show{display:flex}.modal{background:#fff;width:min(520px,100%);max-height:90vh;overflow:auto;border-radius:18px;padding:20px;box-shadow:0 16px 50px #0003}
-.modal h2{margin:0 0 8px}.option-group{padding:12px 0;border-bottom:1px solid var(--line)}
-.option-group label{display:inline-flex;align-items:center;gap:6px;margin:6px 8px 6px 0;padding:9px 14px;font-size:15px;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:12px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:background .12s,border-color .12s,color .12s}
-.option-group label input{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
-.option-group label.selected{background:#fff1d6;border-color:#f5a623;color:#8a4b00;font-weight:700;box-shadow:0 0 0 2px #f5a62333}
-.option-group label:active{transform:scale(.97)}
-.option-group input{width:auto}.admin-product{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
-.admin-product .group-editor{background:#fafafa;border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}.admin-product .choice-row{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:center;margin:8px 0}.admin-product .group-head{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}.admin-product .small-btn{padding:8px 11px;font-size:13px}.admin-product .required-toggle{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px}.admin-product .required-toggle input{width:auto}.admin-product .muted{margin:6px 0}@media(max-width:520px){.admin-product .group-head{grid-template-columns:1fr 1fr}.admin-product .group-head input{grid-column:1/-1}.admin-product .choice-row{grid-template-columns:1fr 82px auto}}
-@media(max-width:650px){.admin-grid{grid-template-columns:1fr}.top{align-items:flex-start}.brand{font-size:19px}.wrap{padding:12px}main{padding:0 12px}}
+:root{
+  --green:#1f4d36;--green-2:#2d6a4c;--green-soft:#e8f0ea;--cream:#fbf7ef;--paper:#fffdf8;
+  --ink:#23211d;--muted:#7a756c;--line:#ece6da;--gold:#b8862f;--price:#a5631c;--red:#c0392b;
+  --r:18px;--shadow:0 2px 10px #3b2a1012;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}
+input,select,textarea{font:inherit;color:var(--ink);width:100%;padding:12px 13px;border:1.5px solid var(--line);border-radius:12px;background:#fff;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--green-2);box-shadow:0 0 0 3px #2d6a4c22}
+.hidden{display:none!important}
+.wrap{max-width:1120px;margin:auto;padding:0 16px}
 
-/* 顧客端不顯示櫃台管理介面 */
-#adminView{display:none!important}
+/* 頁首 + 分類列（一起固定在上方） */
+.top{position:sticky;top:0;z-index:20;background:var(--paper);box-shadow:0 1px 0 var(--line)}
+.bar{display:flex;align-items:center;gap:10px;height:58px}
+.logo{display:flex;align-items:center;gap:9px;margin-right:auto;text-decoration:none;color:var(--green)}
+.logo svg{width:34px;height:34px}
+.logo b{font-size:20px;font-weight:900;letter-spacing:1px}
+.logo small{display:block;font-size:10.5px;color:var(--gold);font-weight:700;letter-spacing:2px;margin-top:-2px}
+.hbtn{height:40px;padding:0 14px;border-radius:12px;background:var(--green-soft);color:var(--green);font-weight:800;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.cats{display:flex;gap:6px;overflow-x:auto;padding:2px 16px 10px;scrollbar-width:none;max-width:1120px;margin:auto}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:0 0 auto;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:700;color:#5d584f;background:#f3eee4}
+.cats button.on{background:var(--green);color:#fff}
+
+/* 橫幅 */
+.hero{margin:16px auto 4px;max-width:1120px;padding:0 16px}
+.hero-in{position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(135deg,#1f4d36 0%,#2d6a4c 70%,#3d7d5b 100%);color:#fff;padding:26px 24px 22px}
+.hero-in::after{content:"";position:absolute;right:-40px;top:-40px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,#f5c86a55 0%,#f5c86a00 70%)}
+.hero h1{margin:0;font-size:26px;letter-spacing:1px}
+.hero p{margin:6px 0 14px;color:#dbe9df;font-size:14.5px}
+.open{display:inline-flex;align-items:center;gap:6px;background:#ffffff1f;border:1px solid #ffffff33;padding:5px 11px;border-radius:999px;font-size:13px;font-weight:700}
+.open i{width:8px;height:8px;border-radius:50%;background:#7ee2a0;display:inline-block}
+.open.closed i{background:#f2b1a8}
+.info{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.info a{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-size:13.5px;font-weight:700;background:#00000026;padding:8px 12px;border-radius:11px}
+.search{position:relative;margin:14px auto 0;max-width:1120px;padding:0 16px}
+.search input{padding-left:40px;background:#fff;border-color:transparent;box-shadow:var(--shadow)}
+.search span{position:absolute;left:30px;top:50%;transform:translateY(-50%);opacity:.5}
+
+/* 菜單 */
+main{max-width:1120px;margin:auto;padding:0 16px}
+.sec{scroll-margin-top:118px;padding-top:22px}
+.sec-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.sec-head h2{margin:0;font-size:20px;color:var(--green);display:flex;align-items:center;gap:8px}
+.sec-head h2::before{content:"";width:5px;height:20px;border-radius:3px;background:var(--gold)}
+.subs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.subs button{padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700;background:#fff;border:1.5px solid var(--line);color:#6b665d;flex:0 0 auto}
+.subs button.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{position:relative;background:var(--paper);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);cursor:pointer;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 22px #3b2a101c}
+.pic{position:relative;aspect-ratio:3/2;background:linear-gradient(135deg,#f6efe2,#efe5d3);display:grid;place-items:center;font-size:52px;overflow:hidden}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.badges{position:absolute;left:8px;top:8px;display:flex;gap:5px;flex-wrap:wrap}
+.badge{font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:#fff;color:var(--ink);box-shadow:0 1px 4px #0002}
+.badge.hot{background:#e8553e;color:#fff}.badge.new{background:var(--gold);color:#fff}.badge.top{background:var(--green);color:#fff}
+.body{padding:11px 13px 13px;display:flex;flex-direction:column;flex:1}
+.card h3{margin:0;font-size:16px;line-height:1.35}
+.en{font-size:11.5px;color:#a39d92;margin-top:1px}
+.desc{font-size:12.5px;color:var(--muted);margin:5px 0 0;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.foot{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:10px}
+.price{font-size:18px;font-weight:900;color:var(--price)}
+.price small{font-size:12px;font-weight:700;color:#b8ab95;margin-left:2px}
+.add{width:38px;height:38px;border-radius:50%;background:var(--green);color:#fff;font-size:24px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 8px #1f4d3640}
+.incart{position:absolute;right:8px;top:8px;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:var(--gold);color:#fff;font-weight:900;font-size:13px;display:grid;place-items:center;box-shadow:0 2px 6px #0003}
+.nores{text-align:center;color:var(--muted);padding:50px 0}
+.card.out{cursor:not-allowed}.card.out .pic,.card.out .body{opacity:.45;filter:grayscale(.8)}
+.card.out:hover{transform:none}
+.outtag{position:absolute;left:50%;top:33%;transform:translate(-50%,-50%) rotate(-8deg);background:#c0392b;color:#fff;font-weight:900;font-size:15px;padding:6px 14px;border-radius:10px;letter-spacing:2px;box-shadow:0 3px 10px #0003;white-space:nowrap}
+footer{text-align:center;color:#9a9385;font-size:12.5px;padding:34px 16px 10px;line-height:1.8}
+
+/* 底部購物車列 */
+.cartbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:25;max-width:640px;margin:auto;display:flex;align-items:center;gap:12px;background:var(--green);color:#fff;border-radius:18px;padding:10px 10px 10px 16px;box-shadow:0 10px 30px #1f4d3666;transform:translateY(140%);transition:transform .25s}
+.cartbar.show{transform:none}
+.cartbar .ic{position:relative;font-size:24px}
+.cartbar .ic b{position:absolute;right:-9px;top:-6px;background:var(--gold);font-size:12px;min-width:20px;height:20px;border-radius:10px;display:grid;place-items:center;padding:0 5px}
+.cartbar .sum{flex:1;font-weight:900;font-size:18px}
+.cartbar .go{background:#fff;color:var(--green);font-weight:900;padding:12px 18px;border-radius:13px;font-size:15.5px}
+.cartbar.bump{animation:bump .35s}
+@keyframes bump{40%{transform:scale(1.04)}}
+#backTop{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:24;width:44px;height:44px;border-radius:50%;background:#fff;color:var(--green);font-size:20px;font-weight:900;box-shadow:0 4px 14px #0002;opacity:0;pointer-events:none;transition:opacity .2s}
+#backTop.show{opacity:1;pointer-events:auto}
+
+/* 底部彈出面板（手機）／置中視窗（電腦） */
+.mask{position:fixed;inset:0;z-index:40;background:#1a140c80;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.mask.show{opacity:1;pointer-events:auto}
+.sheet{width:100%;max-width:560px;max-height:92vh;background:var(--paper);border-radius:24px 24px 0 0;display:flex;flex-direction:column;transform:translateY(40px);transition:transform .22s;padding-bottom:env(safe-area-inset-bottom)}
+.mask.show .sheet{transform:none}
+@media(min-width:760px){.mask{align-items:center}.sheet{border-radius:24px;max-height:88vh}}
+.shead{display:flex;align-items:center;gap:10px;padding:16px 18px 10px}
+.shead h2{margin:0;font-size:19px;flex:1}
+.x{width:36px;height:36px;border-radius:50%;background:#f1ece2;font-size:17px;display:grid;place-items:center}
+.sbody{overflow-y:auto;padding:0 18px 16px}
+.sfoot{padding:12px 18px 16px;border-top:1px solid var(--line);background:var(--paper);border-radius:0 0 24px 24px}
+.primary{width:100%;background:var(--green);color:#fff;font-weight:900;font-size:16.5px;padding:15px;border-radius:15px;display:flex;justify-content:center;gap:10px}
+.primary:disabled{opacity:.6;cursor:wait}
+.sec-label{font-size:13px;font-weight:800;color:var(--muted);margin:16px 0 8px;display:flex;align-items:center;gap:6px}
+.pill{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#f3eee4;color:#8a8273}
+.pill.req{background:#fdeceb;color:var(--red)}
+
+/* 選規格 */
+.ppic{aspect-ratio:16/9;border-radius:16px;background:linear-gradient(135deg,#f6efe2,#efe5d3);display:grid;place-items:center;font-size:64px;overflow:hidden;position:relative;margin-bottom:12px}
+.ppic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pdesc{color:var(--muted);font-size:14px;margin:4px 0 0;line-height:1.5}
+.pnote{font-size:12.5px;color:var(--gold);margin-top:6px}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choices label{position:relative;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:13px;border:1.8px solid var(--line);background:#fff;font-weight:700;font-size:15px;cursor:pointer;user-select:none;transition:all .12s}
+.choices label small{color:#a59f93;font-weight:700}
+.choices label input{position:absolute;opacity:0;width:0;height:0}
+.choices label.sel{border-color:var(--green-2);background:var(--green-soft);color:var(--green)}
+.choices label.sel small{color:var(--green-2)}
+.qty{display:inline-flex;align-items:center;background:#f3eee4;border-radius:14px}
+.qty button{width:40px;height:40px;font-size:20px;font-weight:900;color:var(--green)}
+.qty span{min-width:28px;text-align:center;font-weight:900;font-size:16px}
+.addrow{display:flex;gap:10px;align-items:center}.addrow .primary{flex:1}
+
+/* 結帳 */
+.line{display:flex;gap:10px;padding:12px 0;border-bottom:1px dashed var(--line);align-items:flex-start}
+.line .nm{font-weight:800}.line .op{font-size:12.5px;color:var(--muted);margin-top:2px}
+.line .lp{font-weight:900;color:var(--price);white-space:nowrap}
+.line .qty{margin-top:6px}.line .qty button{width:32px;height:32px;font-size:17px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{padding:13px;border-radius:13px;border:1.8px solid var(--line);background:#fff;font-weight:800;font-size:15.5px}
+.seg button.on{border-color:var(--green-2);background:var(--green-soft);color:var(--green)}
+.times{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.times button{padding:8px 12px;border-radius:11px;background:#f3eee4;font-weight:700;font-size:14px}
+.times button.on{background:var(--green);color:#fff}.times button:disabled{opacity:.4;cursor:not-allowed}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.total{display:flex;justify-content:space-between;align-items:baseline;font-weight:900;font-size:20px;margin:14px 0 2px}
+.total b{color:var(--price);font-size:24px}
+.fine{font-size:12px;color:#a39d92;line-height:1.6;margin-top:8px}
+
+/* 訂單成功／查詢 */
+.done{text-align:center;padding:10px 0}
+.done .big{font-size:52px;font-weight:900;color:var(--green);letter-spacing:2px;margin:4px 0}
+.track{display:flex;justify-content:space-between;position:relative;margin:18px 4px 6px}
+.track::before{content:"";position:absolute;left:12%;right:12%;top:15px;height:3px;background:#e5dfd3}
+.step{position:relative;z-index:1;flex:1;text-align:center;font-size:12.5px;font-weight:700;color:#aaa195}
+.step i{display:grid;place-items:center;margin:0 auto 6px;width:32px;height:32px;border-radius:50%;background:#e5dfd3;color:#fff;font-style:normal;font-size:15px}
+.step.on{color:var(--green)}.step.on i{background:var(--green)}
+.step.now i{box-shadow:0 0 0 5px #2d6a4c33}
+.cancelled{color:var(--red);font-weight:800;margin-top:10px}
+.ocard{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.ocard .oh{display:flex;justify-content:space-between;align-items:center}
+.ocard .oh b{font-size:20px}.ocard .meta{font-size:12.5px;color:var(--muted);margin:2px 0 6px}
+.ocard .it{font-size:14px;padding:3px 0;display:flex;justify-content:space-between;gap:8px}
+.ocard .it small{display:block;color:var(--muted);font-size:12px}
+.view{max-width:640px;margin:auto;padding:18px 16px}
+.back{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:var(--green);padding:6px 0;margin-bottom:10px}
+.lookup{display:flex;gap:8px;margin:10px 0 16px}.lookup button{background:var(--green);color:#fff;font-weight:800;border-radius:12px;padding:0 18px;white-space:nowrap}
+
+#toast{white-space:pre-line;position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);background:#23211deb;color:#fff;padding:11px 18px;border-radius:13px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;font-weight:700;font-size:14.5px;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+@media(max-width:560px){
+ .grid{grid-template-columns:1fr 1fr;gap:10px}
+ .card h3{font-size:14.5px}.desc{font-size:12px}.price{font-size:16px}.add{width:34px;height:34px;font-size:21px}
+ .body{padding:9px 10px 11px}.hero h1{font-size:22px}.hero-in{padding:22px 18px 18px}
+ .logo small{display:none}
+}
 </style>
 </head>
 <body>
-<header><div class="wrap">
- <div class="top"><div class="brand">☀️ 美吉樂 <small>現點現做・美好的一天從早餐開始</small></div>
- <button id="cartJump">購物車 <span id="cartCount">0</span></button></div>
- <div class="tabs"><button class="active" data-view="shop">線上點餐</button><button data-view="records">查詢訂單</button></div>
-</div></header>
-<main>
-<section id="shopView">
- <div class="hero"><h1>今天想吃點什麼？</h1><div class="muted">選好餐點後送出訂單，店家確認後即可取餐。</div><div class="storeinfo"><a href="https://www.google.com/maps/search/?api=1&amp;query=%E6%A1%83%E5%9C%92%E5%B8%82%E9%BE%9C%E5%B1%B1%E5%8D%80%E5%B1%B1%E9%B6%AF%E8%B7%AF41%E8%99%9F" target="_blank" rel="noopener">📍 桃園市龜山區山鶯路41號</a><a href="tel:033200262">📞 (03)3200262</a><a href="tel:0908598272">📱 0908-598-272</a></div></div>
- <div class="categories" id="categories"></div><div class="categories subcats" id="subcategories"></div><div class="grid" id="products"></div>
- <div class="panel" id="cartPanel" style="margin-top:20px"><h2>🛒 我的購物車</h2><div id="cartItems" class="muted">目前尚未選購商品</div>
-  <div class="total" id="cartTotal">合計 NT$0</div>
-  <div class="row"><div><label>取餐方式</label><select id="pickup"><option>自取</option><option>內用</option></select></div><div id="tableField" class="hidden"><label>內用桌號</label><input id="tableNumber" type="text" inputmode="numeric" maxlength="10" placeholder="請輸入桌號，例如：1"></div><div id="pickupTimeField"><label>希望取餐時間</label><input id="pickupTime" type="time" min="06:30" max="12:30"></div></div>
-  <div class="row"><div><label>姓名／稱呼</label><input id="customerName" placeholder="例如：王先生"></div><div><label>聯絡電話</label><input id="phone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="tel" placeholder="09xxxxxxxx（可只輸入後 8 碼）"></div></div>
-  <label>備註（例如：不要香菜）</label><textarea id="note" rows="2" placeholder="餐點需求或其他備註"></textarea>
-  <p class="muted">可選取餐時間：每日 06:30～12:30。送出訂單後，請留意店家確認狀態。此網站目前不收取線上付款。</p>
-  <button id="submitOrder" style="width:100%">送出訂單</button>
+<div class="top">
+ <div class="wrap bar">
+  <a class="logo" href="#" id="home" aria-label="美吉樂早午餐">
+   <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#1f4d36"/><path d="M13 21c0-5 4.5-8 11-8s11 3 11 8c0 2-1.2 3-2.5 3.4V34a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9.6C14.2 24 13 23 13 21Z" fill="#fbf7ef"/><path d="M19 27h10M19 31h7" stroke="#b8862f" stroke-width="2.2" stroke-linecap="round"/></svg>
+   <span><b>美吉樂</b><small>MEI JI LE BRUNCH</small></span>
+  </a>
+  <button class="hbtn" id="ordersBtn">📋 我的訂單</button>
  </div>
-</section>
-<section id="recordsView" class="hidden">
- <div class="panel"><h2>📋 訂單查詢</h2><label>輸入下單時的電話</label><div class="row"><input id="lookupPhone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="tel" placeholder="09xxxxxxxx（可只輸入後 8 碼）"><button id="lookupBtn">查詢</button></div><div id="myOrders"></div></div>
-</section>
-<section id="adminView" class="hidden">
- <div class="hero"><h1>店家管理後台</h1><div class="muted">管理訂單、商品及今日營運狀況。</div></div>
- <div class="panel" id="adminLogin"><h3>管理員登入</h3><label>管理員密碼</label><input id="adminPassword" type="password" placeholder="輸入管理員密碼"><button id="loginBtn" style="margin-top:12px">登入</button><p class="muted">可以罷工嗎。</p></div>
- <div id="adminArea" class="hidden">
-  <div class="admin-grid">
-   <div class="panel"><h3>⚙️ 系統設定</h3><p class="muted">所有裝置共用同一個雲端後端；網址統一設定於網站程式，不需逐台設定。</p><button class="secondary" id="saveConfig" style="margin-top:10px">查看設定說明</button></div>
-   <div class="panel"><h3>🔗 QR Code 點餐</h3><p class="muted">將此 QR Code 印出，顧客掃描即可開啟點餐頁面。</p><div id="qrcode"></div><button class="secondary" id="printQr">列印 QR Code</button></div>
+ <nav class="cats" id="cats"></nav>
+</div>
+
+<div id="menuView">
+ <section class="hero"><div class="hero-in">
+  <span class="open" id="openState"><i></i><span>線上點餐</span></span>
+  <h1 style="margin-top:12px">今天想吃點什麼？</h1>
+  <p>現點現做・美好的一天從早餐開始</p>
+  <div class="info">
+   <a href="https://www.google.com/maps/search/?api=1&amp;query=%E6%A1%83%E5%9C%92%E5%B8%82%E9%BE%9C%E5%B1%B1%E5%8D%80%E5%B1%B1%E9%B6%AF%E8%B7%AF41%E8%99%9F" target="_blank" rel="noopener">📍 桃園市龜山區山鶯路41號</a>
+   <a href="tel:033200262">📞 (03)3200262</a>
+   <a href="tel:0908598272">📱 0908-598-272</a>
   </div>
-  <div class="panel"><h3>📦 訂單管理 <button class="secondary" id="refreshOrders">重新整理</button></h3><div id="adminOrders"></div></div>
-  <div class="panel"><h3>🍳 商品管理</h3><div class="row"><div><label>商品名稱</label><input id="newName" placeholder="例如：火腿蛋吐司"></div><div><label>價格</label><input id="newPrice" type="number" min="1" placeholder="65"></div></div><div class="row"><div><label>分類</label><select id="newCategory"><option>套餐</option><option>義大利麵</option><option>蛋包飯、燉飯</option><option>經典早餐系列</option><option>滿分堡系列</option><option>鬆餅堡系列</option><option>烤果醬系列</option><option>餅皮系列</option><option>豆皮蛋餅系列</option><option>手工捲餅系列</option><option>台式早餐系列</option><option>鐵板麵系列</option><option>鍋燒麵系列</option><option>沙拉&濃湯</option><option>單點系列</option><option>飲料</option></select></div><div><label>圖示（emoji）</label><input id="newEmoji" placeholder="🥪" maxlength="4"></div></div><button id="addProduct" style="margin-top:12px">新增商品</button><div id="adminProducts" style="margin-top:12px"></div></div>
- </div>
-</section>
-</main>
-<footer>美吉樂早餐｜桃園市龜山區山鶯路41號｜(03)3200262｜0908-598-272<br>美吉樂早餐線上點餐系統｜著作權歸Ccy所有</footer>
-<div class="modal-backdrop" id="optionModal"><div class="modal">
-  <div class="row" style="align-items:center"><h2 id="optionTitle">餐點客製化</h2><button class="secondary" id="closeOptionModal" type="button">關閉</button></div>
-  <div id="optionFields"></div>
-  <label for="itemNote">這份餐點的備註（選填）</label>
+ </div></section>
+ <div class="search"><span>🔍</span><input id="q" type="search" placeholder="搜尋餐點，例如：蛋餅、紅茶" autocomplete="off"></div>
+ <main id="menu"><div class="nores">菜單載入中…</div></main>
+ <footer>美吉樂早午餐｜桃園市龜山區山鶯路41號<br>(03)3200262｜0908-598-272<br>線上點餐取餐時間 06:30～12:30・本網站不收取線上付款<br>美吉樂早餐線上點餐系統｜著作權歸Ccy所有</footer>
+</div>
+
+<div id="ordersView" class="view hidden">
+ <button class="back" id="backMenu">← 回菜單</button>
+ <h2 style="margin:0">📋 我的訂單</h2>
+ <div class="lookup"><input id="lookupPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="輸入下單電話（可只打後 8 碼）"><button id="lookupBtn">查詢</button></div>
+ <div id="myOrders"></div>
+</div>
+
+<div class="cartbar" id="cartbar"><div class="ic">🛒<b id="cartCount">0</b></div><div class="sum" id="cartSum">NT$0</div><button class="go" id="goCheckout">去結帳 →</button></div>
+<button id="backTop" aria-label="回到最上面">↑</button>
+
+<!-- 選規格 -->
+<div class="mask" id="optMask"><div class="sheet">
+ <div class="shead"><h2 id="optTitle">餐點</h2><button class="x" data-close>✕</button></div>
+ <div class="sbody">
+  <div class="ppic" id="optPic"></div>
+  <div class="pdesc" id="optDesc"></div><div class="pnote" id="optNote"></div>
+  <div id="optFields"></div>
+  <div class="sec-label">這份餐點的備註 <span class="pill">選填</span></div>
   <textarea id="itemNote" rows="2" placeholder="例如：不要美乃滋、吐司烤酥一點"></textarea>
-  <div class="total" id="optionPrice">合計 NT$0</div>
-  <button id="confirmAdd" style="width:100%" type="button">加入購物車</button>
-</div></div><div id="toast"></div><button id="backTop" type="button" aria-label="回到最上面" title="回到最上面">↑</button>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+ </div>
+ <div class="sfoot"><div class="addrow"><div class="qty"><button id="qMinus">−</button><span id="qNum">1</span><button id="qPlus">＋</button></div><button class="primary" id="optAdd">加入購物車 <span id="optPrice">NT$0</span></button></div></div>
+</div></div>
+
+<!-- 結帳 -->
+<div class="mask" id="coMask"><div class="sheet">
+ <div class="shead"><h2>🛒 確認訂單</h2><button class="x" data-close>✕</button></div>
+ <div class="sbody">
+  <div id="coLines"></div>
+  <div class="sec-label">取餐方式</div>
+  <div class="seg" id="pickSeg"><button data-p="自取" class="on">🥡 自取外帶</button><button data-p="內用">🍽 內用</button></div>
+  <div id="timeBox">
+   <div class="sec-label">希望取餐時間 <span class="pill">06:30～12:30</span></div>
+   <div class="times" id="timeChips"></div>
+   <input id="pickupTime" type="time" min="06:30" max="12:30">
+  </div>
+  <div id="tableBox" class="hidden"><div class="sec-label">桌號</div><input id="tableNumber" inputmode="numeric" maxlength="10" placeholder="請輸入桌號，例如：5"></div>
+  <div class="g2">
+   <div><div class="sec-label">姓名／稱呼</div><input id="customerName" placeholder="例如：王先生" autocomplete="name"></div>
+   <div><div class="sec-label">手機</div><input id="phone" type="tel" inputmode="numeric" maxlength="10" placeholder="09xxxxxxxx" autocomplete="tel"></div>
+  </div>
+  <div class="sec-label">整筆備註 <span class="pill">選填</span></div>
+  <textarea id="note" rows="2" placeholder="例如：餐具不用、晚點到"></textarea>
+  <div class="total"><span>合計</span><b id="coTotal">NT$0</b></div>
+  <div class="fine">送出後店家會開始準備，取餐時於現場付款。可在「我的訂單」查看製作進度。</div>
+ </div>
+ <div class="sfoot"><button class="primary" id="submitOrder">送出訂單</button></div>
+</div></div>
+
+<!-- 訂單完成 -->
+<div class="mask" id="doneMask"><div class="sheet">
+ <div class="shead"><h2>訂單已送出 🎉</h2><button class="x" data-close>✕</button></div>
+ <div class="sbody"><div class="done" id="doneBody"></div></div>
+ <div class="sfoot"><button class="primary" id="doneOk">繼續逛菜單</button></div>
+</div></div>
+<div id="toast"></div>
+
 <script>
 // 請將下方網址換成部署後的 Apps Script 網頁應用程式網址；所有裝置共用同一個網址。
-const API_URL = "https://script.google.com/macros/s/AKfycbyRW0SsPiu-CzPTqzpNq4mMg5kwmkiSsQJL2REdIynjO1TRQuMuJFlOnTRc4o56G5_ylQ/exec";
-const $=id=>document.getElementById(id);
-let products=[], cart={}, category="全部", subcat="全部", adminOn=false, adminKey=sessionStorage.getItem("mgAdminKey")||"", optionProduct=null;
-let submittingOrder=false;
-const money=n=>"NT$"+Number(n||0).toLocaleString("zh-TW");
-
-// 台灣手機格式：只保留數字；輸入 8 碼時自動補上 09，輸入 9 碼且以 9 開頭時補 0。
-function digitsOnly(value){ return String(value||"").replace(/\D/g,"").slice(0,10); }
-function normalizePhone(value){
-  let n=digitsOnly(value);
-  if(n.length===8) n="09"+n;
-  else if(n.length===9 && n.startsWith("9")) n="0"+n;
-  return n;
-}
-function validMobile(value){ return /^09\d{8}$/.test(value); }
-
-["phone","lookupPhone"].forEach(id=>{
-  const el=$(id);
-  el.addEventListener("input",()=>{ const clean=digitsOnly(el.value); if(el.value!==clean)el.value=clean; });
-  el.addEventListener("blur",()=>{ el.value=normalizePhone(el.value); });
-});
-function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2600)}
-function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function apiReady(){return API_URL.startsWith("https://script.google.com/") && API_URL.endsWith("/exec")}
-async function api(action,data={},method="POST"){
-  if(!apiReady()) throw Error("尚未設定雲端後端網址，請先在 index.html 設定 API_URL");
-  let url=API_URL, opts={method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,...data,adminKey})};
-  if(method==="GET"){
-    const u=new URL(API_URL); Object.entries({action,...data,adminKey}).forEach(([k,v])=>u.searchParams.set(k,v));
-    url=u.toString(); opts={method:"GET"};
-  }
-  const res=await fetch(url,opts); const j=await res.json();
-  if(!j.ok) throw Error(j.error||"雲端伺服器錯誤");
-  return j;
-}
-function total(){return Object.values(cart).reduce((s,line)=>s+Number(line.unitPrice||0)*line.qty,0)}
-const MENU_CATEGORIES=["套餐", "義大利麵", "蛋包飯、燉飯", "經典早餐系列", "滿分堡系列", "鬆餅堡系列", "烤果醬系列", "餅皮系列", "豆皮蛋餅系列", "手工捲餅系列", "台式早餐系列", "鐵板麵系列", "鍋燒麵系列", "沙拉&濃湯", "單點系列", "飲料"];
+const API_URL = "https://script.google.com/macros/s/AKfycbzcLLXyp5OejCrqHg6prAJmLPJ6bO7iX2fcjf6__oKmgkX9YV-NfXhlNhwuTogoqoeM5Q/exec";
+const MENU_CATEGORIES=["套餐","義大利麵","蛋包飯、燉飯","經典早餐系列","滿分堡系列","鬆餅堡系列","烤果醬系列","餅皮系列","豆皮蛋餅系列","手工捲餅系列","台式早餐系列","鐵板麵系列","鍋燒麵系列","沙拉&濃湯","單點系列","飲料"];
 const LEGACY_CATEGORY_MAP={"吐司":"經典早餐系列","漢堡":"滿分堡系列","蛋餅":"餅皮系列","飲料":"飲料","其他":"單點系列","特色系列":"單點系列","鍋燒麵":"鍋燒麵系列","早午餐精選":"套餐","主廚推薦":"蛋包飯、燉飯"};
-function normalizeProductCategories(){
-  products=products.map(p=>{
-    if(MENU_CATEGORIES.includes(p.category))return p;
-    const name=String(p.name||"");
-    let category=LEGACY_CATEGORY_MAP[p.category]||"單點系列";
-    if(p.category==="吐司"&&/(果醬|奶酥|巧克力|花生醬)/.test(name))category="烤果醬系列";
-    if(p.category==="蛋餅"&&/豆皮/.test(name))category="豆皮蛋餅系列";
-    return {...p,category};
-  });
-}
 // 有第二排小分類的分類：商品名稱結尾是哪個字，就歸到哪個小分類。
 const SUBCATS={"經典早餐系列":["吐司","漢堡","湯種","乳酪","丹麥","可頌"],"餅皮系列":["蛋餅","河粉","蔥抓餅"]};
-function subOf(p){const list=SUBCATS[p.category];return list?(list.find(s=>String(p.name||"").endsWith(s))||"其他"):""}
-function renderSubcats(){
-  const box=$("subcategories"),list=SUBCATS[category];
-  if(!list){box.innerHTML="";return}
-  const present=new Set(products.filter(p=>p.category===category).map(subOf));
-  const subs=["全部",...list.filter(s=>present.has(s)),...(present.has("其他")?["其他"]:[])];
-  if(!subs.includes(subcat))subcat="全部";
-  box.innerHTML=subs.map(s=>`<button class="${s===subcat?'active':''}" data-sub="${esc(s)}">${esc(s)}</button>`).join("");
-  box.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{subcat=b.dataset.sub;renderSubcats();renderProducts()});
+const OPEN_FROM="06:30", OPEN_TO="12:30";
+
+const $=id=>document.getElementById(id);
+const money=n=>"NT$"+Number(n||0).toLocaleString("zh-TW");
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const store={get(k){try{return localStorage.getItem(k)||""}catch(e){return ""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let products=[],cart={},subSel={},optP=null,optQty=1,pickup="自取",submitting=false,lastOrder=null,trackTimer=null;
+let toastT;function toast(s){const t=$("toast");t.textContent=s;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2300)}
+
+async function api(action,data={},method="POST"){
+  let url=API_URL,opts={method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,...data})};
+  if(method==="GET"){const u=new URL(API_URL);Object.entries({action,...data}).forEach(([k,v])=>u.searchParams.set(k,v));url=u.toString();opts={method:"GET"}}
+  const res=await fetch(url,opts),j=await res.json();if(!j.ok)throw Error(j.error||"雲端伺服器錯誤");return j;
 }
-function renderCats(){
-  let cats=["全部",...MENU_CATEGORIES];
-  $("categories").innerHTML=cats.map(c=>`<button class="${c===category?'active':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
-  document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{category=b.dataset.cat;subcat="全部";renderCats();renderProducts()});
-  renderSubcats();
-}
-// 商品圖片：可填完整網址（https://…），或只填檔名（會到 images 資料夾找，例如 火腿蛋餅.jpg）。
+// 台灣手機：只留數字；打 8 碼自動補 09，打 9 碼且 9 開頭補 0
+const digits=v=>String(v||"").replace(/\D/g,"").slice(0,10);
+function normPhone(v){let n=digits(v);if(n.length===8)n="09"+n;else if(n.length===9&&n[0]==="9")n="0"+n;return n}
+const validMobile=v=>/^09\d{8}$/.test(v);
+["phone","lookupPhone"].forEach(id=>{const el=$(id);el.addEventListener("input",()=>{const c=digits(el.value);if(el.value!==c)el.value=c});el.addEventListener("blur",()=>el.value=normPhone(el.value))});
+
+function normalize(list){return list.map(p=>{if(MENU_CATEGORIES.includes(p.category))return p;let c=LEGACY_CATEGORY_MAP[p.category]||"單點系列";
+  if(p.category==="吐司"&&/(果醬|奶酥|巧克力|花生醬)/.test(p.name||""))c="烤果醬系列";if(p.category==="蛋餅"&&/豆皮/.test(p.name||""))c="豆皮蛋餅系列";return {...p,category:c}})}
+function subOf(p){const l=SUBCATS[p.category];return l?(l.find(s=>String(p.name||"").endsWith(s))||"其他"):""}
 function imgSrc(v){v=String(v||"").trim();if(!v)return "";if(/^(https?:|data:|\/|\.\/|\.\.\/)/i.test(v))return v;if(/^images\//i.test(v))return encodeURI(v);return "images/"+encodeURI(v)}
-function foodPic(p){const src=imgSrc(p.image),emo=esc(p.emoji||"🍽️");return src?`<div class="foodpic has-img"><img src="${esc(src)}" alt="${esc(p.name)}" loading="lazy" data-emoji="${emo}" onerror="this.parentNode.classList.remove('has-img');this.parentNode.textContent=this.dataset.emoji"></div>`:`<div class="foodpic">${emo}</div>`}
-function renderProducts(){
-  $("products").innerHTML=products.filter(p=>(category==="全部"||p.category===category)&&(!SUBCATS[category]||subcat==="全部"||subOf(p)===subcat)).map(p=>`<article class="card">${foodPic(p)}<div class="cardbody"><h3>${esc(p.name)}</h3><div class="muted">${esc(p.desc||"美味現做")}</div><div class="cardfoot"><span class="price">${money(p.price)}</span><button data-add="${p.id}">${p.options&&p.options.length?"選規格":"加入"}</button></div></div></article>`).join("");
-  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>openProductOptions(b.dataset.add));
+function picHtml(p){const s=imgSrc(p.image),e=esc(p.emoji||"🍽️");return s?`<img src="${esc(s)}" alt="${esc(p.name)}" loading="lazy" data-e="${e}" onerror="this.parentNode.insertAdjacentText('afterbegin',this.dataset.e);this.remove()">`:e}
+function badges(p){const t=p.tags||[],b=[];if(t.includes("主推"))b.push('<span class="badge top">👍 主推</span>');if(t.includes("熱門推薦"))b.push('<span class="badge hot">🔥 熱門</span>');if(t.includes("新升級"))b.push('<span class="badge new">NEW</span>');return b.length?`<div class="badges">${b.join("")}</div>`:""}
+// 今天（台灣時間）的日期；商品的 soldOutDate 等於今天就是「今日售完」
+function todayTW(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())}
+const isOut=p=>p.soldOutDate===todayTW();
+const hasOpts=p=>(p.options||[]).some(g=>(g.choices||[]).length);
+const fromPrice=p=>hasOpts(p)&&(p.options||[]).some(g=>g.required!==false&&g.choices.some(c=>c.price>0))?"<small>起</small>":"";
+
+// ---------------- 營業狀態 ----------------
+function hm(d){return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function renderOpen(){const n=hm(new Date()),open=n>=OPEN_FROM&&n<=OPEN_TO,el=$("openState");
+  el.classList.toggle("closed",!open);el.lastElementChild.textContent=open?`線上點餐中・取餐至 ${OPEN_TO}`:`可預約明日取餐・${OPEN_FROM}～${OPEN_TO}`}
+
+// ---------------- 菜單 ----------------
+function cardHtml(p){const n=qtyOf(p.id),out=isOut(p);return `<article class="card${out?" out":""}" data-id="${esc(p.id)}">
+  <div class="pic">${picHtml(p)}${out?"":badges(p)}</div>${out?'<span class="outtag">今日售完</span>':""}${n?`<span class="incart">${n}</span>`:""}
+  <div class="body"><h3>${esc(p.name)}</h3>${p.en?`<div class="en">${esc(p.en)}</div>`:""}
+  ${p.desc&&p.desc!=="美味現做"?`<p class="desc">${esc(p.desc)}</p>`:""}
+  <div class="foot"><span class="price">${money(p.price)}${fromPrice(p)}</span>${out?"":`<button class="add" aria-label="加入 ${esc(p.name)}">＋</button>`}</div></div></article>`}
+function renderMenu(){
+  const q=$("q").value.trim().toLowerCase();
+  const cats=MENU_CATEGORIES.filter(c=>products.some(p=>p.category===c));
+  const html=cats.map((c,i)=>{
+    let list=products.filter(p=>p.category===c&&(!q||String(p.name).toLowerCase().includes(q)||String(p.en||"").toLowerCase().includes(q)||String(p.desc||"").toLowerCase().includes(q)));
+    if(!list.length)return "";
+    let subs="";
+    if(SUBCATS[c]&&!q){const present=new Set(list.map(subOf)),opts=["全部",...SUBCATS[c].filter(s=>present.has(s)),...(present.has("其他")?["其他"]:[])],cur=opts.includes(subSel[c])?subSel[c]:"全部";
+      subs=`<div class="subs">${opts.map(s=>`<button class="${s===cur?"on":""}" data-sub="${esc(s)}" data-cat="${esc(c)}">${esc(s)}</button>`).join("")}</div>`;
+      if(cur!=="全部")list=list.filter(p=>subOf(p)===cur)}
+    return `<section class="sec" id="sec-${i}" data-cat="${esc(c)}"><div class="sec-head"><h2>${esc(c)}</h2>${subs}</div><div class="grid">${list.map(cardHtml).join("")}</div></section>`;
+  }).join("");
+  $("menu").innerHTML=html||`<div class="nores">找不到「${esc(q)}」相關的餐點</div>`;
+  $("cats").innerHTML=cats.map((c,i)=>`<button data-go="${i}">${esc(c)}</button>`).join("");
+  watchSections();
 }
-function isMulti(g){return g.multi===true||g.name==="加料"}
-function openProductOptions(id){
-  const p=products.find(x=>String(x.id)===String(id));if(!p)return;
-  optionProduct=p;
-  $("optionTitle").textContent=p.name+"｜客製化";
-  $("itemNote").value="";
-  $("optionFields").innerHTML=(p.options||[]).map((g,i)=>`<div class="option-group"><b>${esc(g.name)}</b>${g.required?'<span class="pill">必選</span>':''}${isMulti(g)?'<span class="pill">可多選</span>':''}${(g.choices||[]).map((c,j)=>`<label><input type="${isMulti(g)?'checkbox':'radio'}" name="opt-${i}" value="${j}" data-req="${g.required!==false?1:0}" ${!isMulti(g)&&j===0&&g.required!==false?'checked':''}> ${esc(c.name)} ${Number(c.price)>0?`(+${money(c.price)})`:Number(c.price)<0?`(${money(c.price)})`:''}</label>`).join("")}</div>`).join("");
-  document.querySelectorAll("#optionFields input:checked").forEach(r=>r.dataset.was="1");syncOptionHighlight();updateOptionPrice();$("optionModal").classList.add("show");
+let observer;
+function watchSections(){
+  if(observer)observer.disconnect();
+  observer=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const i=e.target.id.slice(4);document.querySelectorAll("#cats button").forEach(b=>{const on=b.dataset.go===i;b.classList.toggle("on",on);if(on)b.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})})}})},{rootMargin:"-130px 0px -65% 0px"});
+  document.querySelectorAll(".sec").forEach(s=>observer.observe(s));
 }
-function selectedOptions(){
-  if(!optionProduct)return [];
-  const out=[];
-  (optionProduct.options||[]).forEach((g,i)=>{document.querySelectorAll(`input[name="opt-${i}"]:checked`).forEach(el=>{const c=g.choices[Number(el.value)];if(c)out.push({group:g.name,choice:c.name,price:Number(c.price||0)})})});
-  return out;
+$("cats").onclick=e=>{const b=e.target.closest("[data-go]");if(!b)return;const s=$("sec-"+b.dataset.go);if(s)s.scrollIntoView({behavior:"smooth"})};
+$("q").addEventListener("input",()=>renderMenu());
+$("menu").onclick=e=>{
+  const sb=e.target.closest("[data-sub]");if(sb){subSel[sb.dataset.cat]=sb.dataset.sub;renderMenu();return}
+  const card=e.target.closest(".card");if(!card)return;
+  const p=products.find(x=>String(x.id)===card.dataset.id);if(!p)return;
+  if(isOut(p))return toast(`「${p.name}」今日已售完`);
+  if(!hasOpts(p)&&e.target.closest(".add")){addToCart(p,[],"",1);return}
+  openOptions(p);
+};
+
+// ---------------- 選規格 ----------------
+const isMulti=g=>g.multi===true||g.name==="加料";
+function openOptions(p){
+  optP=p;optQty=1;$("qNum").textContent=1;$("itemNote").value="";
+  $("optTitle").textContent=p.name;$("optPic").innerHTML=picHtml(p);
+  $("optDesc").textContent=p.desc&&p.desc!=="美味現做"?p.desc:"";$("optNote").textContent=p.note||"";
+  $("optFields").innerHTML=(p.options||[]).map((g,i)=>`<div class="sec-label">${esc(g.name)} ${g.required!==false?'<span class="pill req">必選</span>':'<span class="pill">選填</span>'}${isMulti(g)?'<span class="pill">可多選</span>':""}</div>
+    <div class="choices">${(g.choices||[]).map((c,j)=>`<label><input type="${isMulti(g)?"checkbox":"radio"}" name="opt-${i}" value="${j}" data-req="${g.required!==false?1:0}" ${!isMulti(g)&&j===0&&g.required!==false?"checked":""}>${esc(c.name)}${Number(c.price)>0?` <small>+${c.price}</small>`:Number(c.price)<0?` <small>${c.price}</small>`:""}</label>`).join("")}</div>`).join("");
+  $("optFields").querySelectorAll("input:checked").forEach(r=>r.dataset.was="1");
+  syncSel();updateOptPrice();openMask("optMask");
 }
-function updateOptionPrice(){
-  if(!optionProduct)return;
-  $("optionPrice").textContent="合計 "+money(Number(optionProduct.price)+selectedOptions().reduce((s,x)=>s+x.price,0));
-}
-function addConfiguredItem(p,opts,itemNote=""){
-  const unitPrice=Number(p.price)+opts.reduce((s,x)=>s+x.price,0);
+function selectedOptions(){const out=[];(optP.options||[]).forEach((g,i)=>document.querySelectorAll(`input[name="opt-${i}"]:checked`).forEach(el=>{const c=g.choices[+el.value];if(c)out.push({group:g.name,choice:c.name,price:Number(c.price||0)})}));return out}
+function unitPrice(){return Number(optP.price)+selectedOptions().reduce((s,x)=>s+x.price,0)}
+function updateOptPrice(){$("optPrice").textContent=money(unitPrice()*optQty)}
+function syncSel(){$("optFields").querySelectorAll("label").forEach(l=>l.classList.toggle("sel",l.querySelector("input").checked))}
+$("optFields").addEventListener("click",e=>{const inp=e.target.closest("input[type=radio]");if(!inp)return;
+  // 選填的單選：再點一次可以取消
+  if(inp.dataset.req==="0"&&inp.dataset.was==="1"){inp.checked=false;inp.dataset.was="0";syncSel();updateOptPrice();return}
+  document.querySelectorAll(`input[name="${inp.name}"]`).forEach(r=>r.dataset.was="0");inp.dataset.was="1"});
+$("optFields").addEventListener("change",()=>{syncSel();updateOptPrice()});
+$("qMinus").onclick=()=>{optQty=Math.max(1,optQty-1);$("qNum").textContent=optQty;updateOptPrice()};
+$("qPlus").onclick=()=>{optQty=Math.min(20,optQty+1);$("qNum").textContent=optQty;updateOptPrice()};
+$("optAdd").onclick=()=>{
+  const miss=(optP.options||[]).find((g,i)=>g.required!==false&&!document.querySelector(`input[name="opt-${i}"]:checked`));
+  if(miss)return toast(`請選擇「${miss.name}」`);
+  addToCart(optP,selectedOptions(),$("itemNote").value,optQty);closeMask("optMask");
+};
+
+// ---------------- 購物車 ----------------
+function qtyOf(id){return Object.values(cart).filter(l=>String(l.id)===String(id)).reduce((s,l)=>s+l.qty,0)}
+function addToCart(p,opts,note,qty){
+  const unit=Number(p.price)+opts.reduce((s,x)=>s+x.price,0);
   const optionText=[...new Set(opts.map(x=>x.group))].map(g=>g+"："+opts.filter(x=>x.group===g).map(x=>x.choice).join("+")).join("、");
-  // 備註也納入品項識別，避免不同備註的同款餐點被合併。
-  const key=String(p.id)+"::"+optionText+"::note="+itemNote.trim();
-  if(!cart[key])cart[key]={id:p.id,qty:0,unitPrice,options:opts,optionText,itemNote:itemNote.trim()};
-  cart[key].qty++;renderCart();toast("已加入購物車");
+  const key=String(p.id)+"::"+optionText+"::note="+note.trim();   // 不同備註分開算
+  if(!cart[key])cart[key]={id:p.id,qty:0,unitPrice:unit,options:opts,optionText,itemNote:note.trim()};
+  cart[key].qty+=qty;renderCart(true);toast(`已加入 ${p.name}${qty>1?" ×"+qty:""}`);
 }
-$("optionFields").addEventListener("change",updateOptionPrice);
-$("optionFields").addEventListener("click",e=>{
-  const inp=e.target.closest("input[type=radio]");if(!inp)return;
-  // 非必選群組：再點一次已選的選項可取消
-  if(inp.dataset.req==="0"&&inp.dataset.was==="1"){inp.checked=false;inp.dataset.was="0";syncOptionHighlight();updateOptionPrice();return}
-  document.querySelectorAll(`input[name="${inp.name}"]`).forEach(r=>r.dataset.was="0");inp.dataset.was="1";
-});
-function syncOptionHighlight(){document.querySelectorAll("#optionFields label").forEach(l=>{const r=l.querySelector("input");l.classList.toggle("selected",!!(r&&r.checked))})}
-$("optionFields").addEventListener("change",syncOptionHighlight);
+function cartTotals(){const ls=Object.values(cart);return {n:ls.reduce((s,l)=>s+l.qty,0),sum:ls.reduce((s,l)=>s+l.unitPrice*l.qty,0)}}
+function renderCart(bump){
+  const {n,sum}=cartTotals();
+  $("cartCount").textContent=n;$("cartSum").textContent=money(sum);
+  const bar=$("cartbar");bar.classList.toggle("show",n>0);
+  if(bump){bar.classList.remove("bump");void bar.offsetWidth;bar.classList.add("bump")}
+  document.querySelectorAll(".card").forEach(c=>{const k=qtyOf(c.dataset.id);let b=c.querySelector(".incart");if(k){if(!b){b=document.createElement("span");b.className="incart";c.appendChild(b)}b.textContent=k}else if(b)b.remove()});
+  if($("coMask").classList.contains("show"))renderCheckout();
+}
+// 重新抓最新菜單：售完的從購物車拿掉，價格有變的用新價格重算
+async function syncCart(){
+  try{const j=await api("products",{},"GET");products=normalize(j.products||[]);}catch(e){return []}
+  const msgs=[];
+  Object.entries(cart).forEach(([k,l])=>{
+    const p=products.find(x=>String(x.id)===String(l.id));
+    if(!p||isOut(p)){msgs.push(`「${p?p.name:"一項餐點"}」${p?"今日已售完":"已下架"}，已從購物車移除`);delete cart[k];return}
+    let ok=true;const opts=(l.options||[]).map(o=>{const g=(p.options||[]).find(g=>g.name===o.group),c=g&&(g.choices||[]).find(c=>c.name===o.choice);if(!c)ok=false;return c?{group:o.group,choice:o.choice,price:Number(c.price||0)}:o});
+    if(!ok){msgs.push(`「${p.name}」的選項有調整，已從購物車移除，請重新點`);delete cart[k];return}
+    const unit=Number(p.price)+opts.reduce((s,x)=>s+x.price,0);
+    if(unit!==l.unitPrice){msgs.push(`「${p.name}」價格更新為 ${money(unit)}`);l.unitPrice=unit;l.options=opts}
+  });
+  renderMenu();renderCart();
+  return msgs;
+}
+function renderCheckout(){
+  const rows=Object.entries(cart);
+  if(!rows.length){closeMask("coMask");return}
+  $("coLines").innerHTML=rows.map(([k,l])=>{const p=products.find(x=>String(x.id)===String(l.id));return `<div class="line"><div style="flex:1">
+    <div class="nm">${esc(p?p.name:"餐點")}</div>${l.optionText?`<div class="op">${esc(l.optionText)}</div>`:""}${l.itemNote?`<div class="op" style="color:var(--red)">※ ${esc(l.itemNote)}</div>`:""}
+    <div class="qty"><button data-k="${esc(k)}" data-d="-1">${l.qty===1?"🗑":"−"}</button><span>${l.qty}</span><button data-k="${esc(k)}" data-d="1">＋</button></div></div>
+    <div class="lp">${money(l.unitPrice*l.qty)}</div></div>`}).join("");
+  $("coTotal").textContent=money(cartTotals().sum);
+}
+$("coLines").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;const l=cart[b.dataset.k];if(!l)return;l.qty+=Number(b.dataset.d);if(l.qty<=0)delete cart[b.dataset.k];renderCart()};
+$("goCheckout").onclick=async()=>{
+  $("customerName").value=$("customerName").value||store.get("mgName");$("phone").value=$("phone").value||store.get("mgPhone");
+  renderTimes();renderCheckout();openMask("coMask");
+  const msgs=await syncCart();                 // 打開結帳時順便確認售完與價格
+  if(msgs.length){toast(msgs.join("\n"));if(Object.keys(cart).length)renderCheckout()}
+};
 
-$("closeOptionModal").onclick=()=>$("optionModal").classList.remove("show");
-$("confirmAdd").onclick=()=>{if(!optionProduct)return;const opts=selectedOptions();if((optionProduct.options||[]).some((g,i)=>g.required&&!document.querySelector(`input[name="opt-${i}"]:checked`)))return toast("請完成必選項目");addConfiguredItem(optionProduct,opts,$("itemNote").value);$("optionModal").classList.remove("show")};
+// ---------------- 取餐方式與時間 ----------------
+$("pickSeg").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;pickup=b.dataset.p;
+  document.querySelectorAll("#pickSeg button").forEach(x=>x.classList.toggle("on",x===b));
+  $("timeBox").classList.toggle("hidden",pickup==="內用");$("tableBox").classList.toggle("hidden",pickup!=="內用");
+  if(pickup==="內用")$("tableNumber").focus()};
+function renderTimes(){
+  const now=new Date(),chips=[15,30,45,60].map(m=>{const t=new Date(now.getTime()+m*60000);t.setMinutes(Math.ceil(t.getMinutes()/5)*5,0,0);return {m,v:hm(t)}});
+  $("timeChips").innerHTML=chips.map(c=>{const ok=c.v>=OPEN_FROM&&c.v<=OPEN_TO;return `<button data-t="${c.v}" ${ok?"":"disabled"}>${c.m} 分鐘後 ${c.v}</button>`}).join("");
+  markTime();
+}
+function markTime(){document.querySelectorAll("#timeChips button").forEach(b=>b.classList.toggle("on",b.dataset.t===$("pickupTime").value))}
+$("timeChips").onclick=e=>{const b=e.target.closest("[data-t]");if(!b||b.disabled)return;$("pickupTime").value=b.dataset.t;markTime()};
+$("pickupTime").addEventListener("input",markTime);
 
-function renderCart(){
-  let rows=Object.entries(cart).filter(([,line])=>line.qty>0);
-  $("cartCount").textContent=rows.reduce((s,[,line])=>s+line.qty,0);
-  $("cartItems").innerHTML=rows.length?rows.map(([key,line])=>{let p=products.find(x=>String(x.id)===String(line.id));return p?`<div class="cartline"><div><b>${esc(p.name)}</b><div class="muted">${line.optionText?esc(line.optionText)+"<br>":""}${line.itemNote?`餐點備註：${esc(line.itemNote)}<br>`:""}${money(line.unitPrice)} × ${line.qty}</div></div><div><button class="secondary" data-minus="${esc(key)}">−</button> ${line.qty} <button data-plus="${esc(key)}">＋</button></div></div>`:""}).join(""):"目前尚未選購商品";
-  $("cartTotal").textContent="合計 "+money(total());
-  document.querySelectorAll("[data-minus]").forEach(b=>b.onclick=()=>{let key=b.dataset.minus;cart[key].qty--;if(cart[key].qty<=0)delete cart[key];renderCart()});
-  document.querySelectorAll("[data-plus]").forEach(b=>b.onclick=()=>{cart[b.dataset.plus].qty++;renderCart()});
-}
-
-async function loadProducts(){
-  try{const j=await api("products",{},"GET");products=j.products||[];normalizeProductCategories();renderCats();renderProducts();renderCart()}
-  catch(e){$("products").innerHTML=`<div class="panel">商品資料載入失敗：${esc(e.message)}</div>`}
-}
-// 取餐時間限制：每日 06:30 至 12:30（含 12:30）；不限制顧客下單時間。
-function isValidPickupTime(value){
-  return /^\d{2}:\d{2}$/.test(value) && value >= "06:30" && value <= "12:30";
-}
-async function submit(){
-  if(submittingOrder)return toast("訂單正在送出，請勿重複點擊");
-  let items=Object.values(cart).map(line=>{let p=products.find(x=>String(x.id)===String(line.id));return p?{id:p.id,name:p.name,price:Number(line.unitPrice),basePrice:Number(p.price),qty:line.qty,options:line.options||[],optionText:line.optionText||"",itemNote:line.itemNote||""}:null}).filter(Boolean);
-  if(!items.length)return toast("請先選擇餐點");
-  let name=$("customerName").value.trim(),phone=normalizePhone($("phone").value);
-  $("phone").value=phone;
-  if(!name||!phone)return toast("請填寫姓名及電話");
-  if(!validMobile(phone))return toast("電話請輸入台灣手機號碼：09 開頭共 10 碼（也可只輸入後 8 碼）");
-  const pickup=$("pickup").value;
-  const pickupTime = pickup==="內用"?"":$("pickupTime").value;
-  if(pickup!=="內用"&&!isValidPickupTime(pickupTime))return toast("請選擇 06:30～12:30 之間的取餐時間");
-  const tableNumber=pickup==="內用"?$("tableNumber").value.trim():"";
-  if(pickup==="內用"&&!tableNumber)return toast("內用請輸入桌號");
-  let order={id:"MG"+Date.now().toString().slice(-8),createdAt:new Date().toISOString(),name,phone,pickup,tableNumber,pickupTime:pickupTime,note:$("note").value,items,total:items.reduce((s,x)=>s+x.price*x.qty,0),status:"新訂單"};
-  submittingOrder=true;
-  $("submitOrder").disabled=true;
-  $("submitOrder").textContent="訂單送出中，請稍候…";
+// ---------------- 送出訂單 ----------------
+const validTime=v=>/^\d{2}:\d{2}$/.test(v)&&v>=OPEN_FROM&&v<=OPEN_TO;
+$("submitOrder").onclick=async()=>{
+  if(submitting)return;
+  const items=Object.values(cart).map(l=>{const p=products.find(x=>String(x.id)===String(l.id));return p?{id:p.id,name:p.name,price:Number(l.unitPrice),basePrice:Number(p.price),qty:l.qty,options:l.options||[],optionText:l.optionText||"",itemNote:l.itemNote||""}:null}).filter(Boolean);
+  if(!items.length)return toast("購物車是空的");
+  const name=$("customerName").value.trim(),phone=normPhone($("phone").value);$("phone").value=phone;
+  const pickupTime=pickup==="內用"?"":$("pickupTime").value,tableNumber=pickup==="內用"?$("tableNumber").value.trim():"";
+  if(pickup!=="內用"&&!validTime(pickupTime))return toast("請選擇 06:30～12:30 之間的取餐時間");
+  if(pickup==="內用"&&!tableNumber)return toast("內用請填桌號");
+  if(!name)return toast("請填姓名或稱呼");
+  if(!validMobile(phone))return toast("請填 09 開頭的 10 碼手機（可只打後 8 碼）");
+  const order={id:"MG"+Date.now().toString().slice(-8),createdAt:new Date().toISOString(),name,phone,pickup,tableNumber,pickupTime,note:$("note").value,items,total:items.reduce((s,x)=>s+x.price*x.qty,0),status:"新訂單"};
+  submitting=true;const btn=$("submitOrder");btn.disabled=true;btn.textContent="送出中，請稍候…";
   try{
     await api("newOrder",{order});
-    cart={};renderCart();
-    $("customerName").value=$("phone").value=$("note").value=$("tableNumber").value="";$("tableField").classList.add("hidden");$("pickupTimeField").classList.remove("hidden");$("pickup").value="自取";
-    toast("訂單已送出！訂單編號 "+order.id);
-    showView("records");$("lookupPhone").value=phone;lookup();
-  } catch(e){
-    toast("送出失敗："+e.message);
-  } finally {
-    submittingOrder=false;
-    $("submitOrder").disabled=false;
-    $("submitOrder").textContent="送出訂單";
-  }
+    store.set("mgName",name);store.set("mgPhone",phone);
+    cart={};renderCart();$("note").value="";$("tableNumber").value="";$("pickupTime").value="";
+    closeMask("coMask");lastOrder=order;showDone(order,"新訂單");startTrack();
+  }catch(e){
+    if(/價格已更新|售完|下架/.test(e.message)){const msgs=await syncCart();toast((msgs.length?msgs.join("\n"):e.message.replace("價格已更新：",""))+"\n請確認後再按一次送出");if(Object.keys(cart).length)renderCheckout()}
+    else toast("送出失敗："+e.message)}
+  finally{submitting=false;btn.disabled=false;btn.textContent="送出訂單"}
+};
+
+// ---------------- 進度 ----------------
+const STEPS=[["新訂單","📝","已送出"],["製作中","🍳","製作中"],["可取餐","🔔","可取餐"],["已完成","✓","已完成"]];
+function trackHtml(status){
+  if(status==="已取消")return `<div class="cancelled">這張訂單已取消，如有疑問請來電 (03)3200262</div>`;
+  const at=Math.max(0,STEPS.findIndex(s=>s[0]===status));
+  return `<div class="track">${STEPS.map((s,i)=>`<div class="step ${i<=at?"on":""} ${i===at?"now":""}"><i>${s[1]}</i>${s[2]}</div>`).join("")}</div>`;
 }
-function showView(v){
-  document.querySelectorAll("main>section").forEach(s=>s.classList.add("hidden"));$(v+"View").classList.remove("hidden");
-  document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===v));
-  if(v==="admin"&&adminOn)loadAdmin();if(v==="records")$("lookupPhone").focus();
+function showDone(o,status){
+  $("doneBody").innerHTML=`<div class="muted" style="color:var(--muted)">取餐號碼</div><div class="big">#${esc(o.id.slice(-4))}</div>
+    <div style="font-weight:800">${o.pickup==="內用"?`🍽 內用・桌號 ${esc(o.tableNumber)}`:`🥡 自取・${esc(o.pickupTime)}`}</div>
+    ${trackHtml(status)}<div class="fine">合計 ${money(o.total)}・取餐時付款<br>這個畫面會自動更新製作進度，也可以在「我的訂單」查看。</div>`;
+  openMask("doneMask");
 }
-document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>showView(b.dataset.view));
-$("cartJump").onclick=()=>{$("shopView").classList.remove("hidden");$("cartPanel").scrollIntoView({behavior:"smooth"})};
-$("pickup").addEventListener("change",()=>{
-  const dineIn=$("pickup").value==="內用";
-  $("tableField").classList.toggle("hidden",!dineIn);
-  $("pickupTimeField").classList.toggle("hidden",dineIn);
-  if(dineIn)$("pickupTime").value="";
-  if(!dineIn)$("tableNumber").value="";
-});
-$("submitOrder").onclick=submit;
-function statusTag(s){return `<span class="pill">${esc(s)}</span>`}
-function orderHtml(o,admin=false){
- return `<div class="panel"><div class="row"><b>${esc(o.id)}</b><span>${statusTag(o.status)}</span></div><div class="muted">${new Date(o.createdAt).toLocaleString("zh-TW")}｜${esc(o.name)}｜${esc(o.phone)}</div>${(o.items||[]).map(i=>`<div class="orderline"><span>${esc(i.name)} × ${i.qty}${i.optionText?`<div class="muted">${esc(i.optionText)}</div>`:""}${i.itemNote?`<div class="muted">餐點備註：${esc(i.itemNote)}</div>`:""}</span><b>${money(i.price*i.qty)}</b></div>`).join("")}<div class="total">${money(o.total)}</div><div class="muted">${esc(o.pickup)} ${o.tableNumber?`桌號：${esc(o.tableNumber)} `:""}${esc(o.pickupTime||"")}｜備註：${esc(o.note||"無")}</div>${admin?`<label>更新狀態</label><div class="row"><select id="st-${esc(o.id)}"><option ${o.status==="新訂單"?"selected":""}>新訂單</option><option ${o.status==="製作中"?"selected":""}>製作中</option><option ${o.status==="可取餐"?"selected":""}>可取餐</option><option ${o.status==="已完成"?"selected":""}>已完成</option><option ${o.status==="已取消"?"selected":""}>已取消</option></select><button data-update="${esc(o.id)}">更新</button></div>`:""}</div>`;
+function startTrack(){
+  clearInterval(trackTimer);
+  trackTimer=setInterval(async()=>{
+    if(!lastOrder||!$("doneMask").classList.contains("show")){clearInterval(trackTimer);return}
+    try{const j=await api("myOrders",{phone:lastOrder.phone},"GET"),o=(j.orders||[]).find(x=>x.id===lastOrder.id);if(o)showDone(lastOrder,o.status)}catch(e){}
+  },15000);
 }
+$("doneOk").onclick=()=>closeMask("doneMask");
+
+// ---------------- 我的訂單 ----------------
+function showView(v){$("menuView").classList.toggle("hidden",v!=="menu");$("ordersView").classList.toggle("hidden",v!=="orders");$("cats").classList.toggle("hidden",v!=="menu");
+  $("cartbar").style.display=v==="menu"?"":"none";window.scrollTo({top:0})}
+$("ordersBtn").onclick=()=>{showView("orders");const p=store.get("mgPhone");if(p&&!$("lookupPhone").value){$("lookupPhone").value=p;lookup()}};
+$("backMenu").onclick=$("home").onclick=e=>{e.preventDefault();showView("menu")};
 async function lookup(){
- let phone=normalizePhone($("lookupPhone").value);$("lookupPhone").value=phone;
- if(!phone)return toast("請輸入電話");
- if(!validMobile(phone))return toast("請輸入 09 開頭共 10 碼的手機號碼，或只輸入後 8 碼");
- try{let j=await api("myOrders",{phone},"GET"),list=j.orders||[];$("myOrders").innerHTML=list.length?list.map(o=>orderHtml(o)).join(""):"查無訂單"}
- catch(e){toast("查詢失敗："+e.message)}
+  const phone=normPhone($("lookupPhone").value);$("lookupPhone").value=phone;
+  if(!validMobile(phone))return toast("請輸入 09 開頭的 10 碼手機，或只打後 8 碼");
+  $("myOrders").innerHTML=`<div class="nores">查詢中…</div>`;
+  try{const j=await api("myOrders",{phone},"GET"),list=j.orders||[];
+    $("myOrders").innerHTML=list.length?list.map(o=>`<div class="ocard"><div class="oh"><b>#${esc(String(o.id).slice(-4))}</b><span class="pill">${esc(o.status)}</span></div>
+      <div class="meta">${new Date(o.createdAt).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}・${o.pickup==="內用"?`內用 桌${esc(o.tableNumber)}`:`自取 ${esc(o.pickupTime||"")}`}</div>
+      ${(o.items||[]).map(i=>`<div class="it"><div>${esc(i.name)} ×${esc(i.qty)}${i.optionText?`<small>${esc(i.optionText)}</small>`:""}</div><div>${money(i.price*i.qty)}</div></div>`).join("")}
+      <div class="it" style="font-weight:900;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px"><div>合計</div><div style="color:var(--price)">${money(o.total)}</div></div>
+      ${trackHtml(o.status)}</div>`).join(""):`<div class="nores">查不到這支電話的訂單</div>`;
+  }catch(e){$("myOrders").innerHTML="";toast("查詢失敗："+e.message)}
 }
-$("lookupBtn").onclick=lookup;
-function renderAdminOrders(list){
- $("adminOrders").innerHTML=list.length?list.map(o=>orderHtml(o,true)).join(""):"目前沒有訂單";
- document.querySelectorAll("[data-update]").forEach(b=>b.onclick=async()=>{let id=b.dataset.update,s=$("st-"+id).value;try{await api("updateStatus",{id,status:s});toast((s==="已完成"||s==="已取消")?"訂單已移至歷史訂單":"訂單狀態已更新");loadAdmin()}catch(e){toast(e.message)}});
-}
-async function loadAdmin(){
- try{let j=await api("orders");renderAdminOrders(j.orders||[]);let p=await api("products",{},"GET");products=p.products||[];normalizeProductCategories();renderAdminProducts();renderCats();renderProducts()}
- catch(e){$("adminOrders").textContent="讀取失敗："+e.message}
-}
-function groupEditorHtml(g, gi){
-  const choices = (g.choices || []).map((c, ci) => `
-    <div class="choice-row" data-choice="${ci}">
-      <input data-choice-name placeholder="選項名稱，例如：冰" value="${esc(c.name || "")}">
-      <input data-choice-price type="number" step="1" placeholder="加價" value="${Number(c.price || 0)}">
-      <button type="button" class="danger small-btn" data-remove-choice>刪除</button>
-    </div>`).join("");
-  return `<div class="group-editor" data-group="${gi}">
-    <div class="group-head">
-      <input data-group-name placeholder="選項名稱，例如：飲料冰度" value="${esc(g.name || "")}">
-      <label class="required-toggle"><input data-group-required type="checkbox" ${g.required === false ? "" : "checked"}> 必選</label>
-      <button type="button" class="danger small-btn" data-remove-group>刪除此選項</button>
-    </div>
-    <div class="muted">選項內容與加價（不加價填 0）</div>
-    <div class="choices">${choices}</div>
-    <button type="button" class="secondary small-btn" data-add-choice>＋ 新增內容</button>
-  </div>`;
-}
-function renderAdminProducts(){
-  $("adminProducts").innerHTML=products.map(p=>`<div class="admin-product" data-product="${p.id}">
-    <div class="row" style="align-items:center">
-      <div><b>${esc(p.emoji)} ${esc(p.name)}｜${money(p.price)}</b><div class="muted">基本價格：${money(p.price)}</div></div>
-      <button class="danger small-btn" data-del="${p.id}">刪除商品</button>
-    </div>
-    <h4>進階選單設定</h4>
-    <p class="muted">例如：飲料冰度、甜度、加蛋、加起司。每個選項可設定是否必選及加價。</p>
-    <div class="groups">${(p.options||[]).map((g,gi)=>groupEditorHtml(g,gi)).join("")}</div>
-    <div class="row" style="margin-top:10px">
-      <button type="button" class="secondary" data-add-group>＋ 新增選項群組</button>
-      <button type="button" data-save-options="${p.id}">儲存此商品設定</button>
-    </div>
-  </div>`).join("");
+$("lookupBtn").onclick=lookup;$("lookupPhone").addEventListener("keydown",e=>{if(e.key==="Enter")lookup()});
 
-  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
-    if(!confirm("確定刪除此商品？"))return;
-    const old=products.slice();
-    products=products.filter(p=>String(p.id)!==String(b.dataset.del));
-    try{await api("saveProducts",{products});renderCats();renderProducts();renderAdminProducts();toast("商品已刪除並同步")}
-    catch(e){products=old;renderAdminProducts();toast("刪除失敗："+e.message)}
-  });
-
-  $("adminProducts").onclick=async e=>{
-    const btn=e.target.closest("button");if(!btn)return;
-    const card=btn.closest(".admin-product");if(!card)return;
-    if(btn.hasAttribute("data-add-group")){
-      const oldY=window.scrollY,wrap=card.querySelector(".groups");
-      wrap.insertAdjacentHTML("beforeend",groupEditorHtml({name:"",required:true,choices:[{name:"",price:0}]},wrap.children.length));
-      const target=wrap.lastElementChild?.querySelector("[data-group-name]");
-      if(target)target.focus({preventScroll:true});
-      requestAnimationFrame(()=>window.scrollTo(0,oldY));
-    } else if(btn.hasAttribute("data-remove-group")){
-      const oldY=window.scrollY;btn.closest(".group-editor").remove();
-      requestAnimationFrame(()=>window.scrollTo(0,oldY));
-    } else if(btn.hasAttribute("data-add-choice")){
-      const oldY=window.scrollY,wrap=btn.closest(".group-editor").querySelector(".choices");
-      wrap.insertAdjacentHTML("beforeend",`<div class="choice-row">
-        <input data-choice-name placeholder="選項名稱，例如：冰">
-        <input data-choice-price type="number" step="1" placeholder="加價" value="0">
-        <button type="button" class="danger small-btn" data-remove-choice>刪除</button>
-      </div>`);
-      const target=wrap.lastElementChild?.querySelector("[data-choice-name]");
-      if(target)target.focus({preventScroll:true});
-      requestAnimationFrame(()=>window.scrollTo(0,oldY));
-    } else if(btn.hasAttribute("data-remove-choice")){
-      const oldY=window.scrollY;btn.closest(".choice-row").remove();
-      requestAnimationFrame(()=>window.scrollTo(0,oldY));
-    } else if(btn.hasAttribute("data-save-options")){
-      const p=products.find(x=>String(x.id)===String(btn.dataset.saveOptions));
-      try{
-        const groups=[...card.querySelectorAll(".group-editor")].map(group=>{
-          const name=group.querySelector("[data-group-name]").value.trim();
-          const required=group.querySelector("[data-group-required]").checked;
-          const choices=[...group.querySelectorAll(".choice-row")].map(row=>({
-            name:row.querySelector("[data-choice-name]").value.trim(),
-            price:Number(row.querySelector("[data-choice-price]").value||0)
-          })).filter(c=>c.name);
-          if(!name)throw Error("請填寫每個選項群組名稱");
-          if(!choices.length)throw Error("「"+name+"」至少要新增一個內容");
-          if(choices.some(c=>!Number.isFinite(c.price)))throw Error("加價請填寫數字");
-          return {name,required,choices};
-        });
-        p.options=groups;
-        await api("saveProducts",{products});
-        const refreshed=await api("products",{},"GET");
-        products=refreshed.products||products;
-        renderAdminProducts();renderProducts();
-        toast("進階選單已儲存，顧客端同步完成");
-      }catch(err){toast("儲存失敗："+err.message)}
-    }
-  };
-}
-
-$("loginBtn").onclick=async()=>{
- let pw=$("adminPassword").value;if(!pw)return toast("請輸入管理員密碼");
- adminKey=pw;
- try{await api("login");sessionStorage.setItem("mgAdminKey",adminKey);adminOn=true;$("adminLogin").classList.add("hidden");$("adminArea").classList.remove("hidden");loadAdmin();makeQr()}
- catch(e){adminKey="";toast("登入失敗："+e.message)}
-};
-$("saveConfig").onclick=()=>toast("後端網址已統一設定在 index.html，不需每台裝置個別設定。");
-$("refreshOrders").onclick=loadAdmin;
-$("addProduct").onclick=async()=>{
- let name=$("newName").value.trim(),price=Number($("newPrice").value);
- if(!name||price<=0)return toast("請輸入正確商品名稱及價格");
- const newProduct={id:Date.now(),name,price,category:$("newCategory").value,emoji:$("newEmoji").value||"🍽️",desc:"美味現做",options:[]};
- products.push(newProduct);
- try{await api("saveProducts",{products});renderCats();renderProducts();renderAdminProducts();$("newName").value=$("newPrice").value=$("newEmoji").value="";toast("商品已新增，所有裝置同步完成")}
- catch(e){products=products.filter(p=>String(p.id)!==String(newProduct.id));toast("新增失敗："+e.message)}
-};
-function makeQr(){
- $("qrcode").innerHTML="";
- if(window.QRCode)new QRCode($("qrcode"),{text:location.href.split("#")[0],width:180,height:180});
- else $("qrcode").textContent="請連線後載入 QR Code 套件";
-}
-$("printQr").onclick=()=>window.print();
-async function refreshAdminOrdersOnly(){
-  if(!adminOn||$("adminView").classList.contains("hidden"))return;
-  try{const j=await api("orders");renderAdminOrders(j.orders||[])}
-  catch(e){$("adminOrders").textContent="讀取失敗："+e.message}
-}
-// 自動更新只刷新訂單，不重畫商品編輯器，避免輸入時焦點與畫面位置突然跳動。
-setInterval(refreshAdminOrdersOnly,15000);
+// ---------------- 面板開關 ----------------
+function openMask(id){$(id).classList.add("show");document.body.style.overflow="hidden"}
+function closeMask(id){$(id).classList.remove("show");if(!document.querySelector(".mask.show"))document.body.style.overflow=""}
+document.querySelectorAll(".mask").forEach(m=>{m.addEventListener("click",e=>{if(e.target===m||e.target.closest("[data-close]"))closeMask(m.id)})});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".mask.show").forEach(m=>closeMask(m.id))});
 const backTop=$("backTop");
-window.addEventListener("scroll",()=>backTop.classList.toggle("show",window.scrollY>400),{passive:true});
+window.addEventListener("scroll",()=>backTop.classList.toggle("show",window.scrollY>600),{passive:true});
 backTop.onclick=()=>window.scrollTo({top:0,behavior:"smooth"});
-loadProducts();renderCart();
 
+// ---------------- 開始 ----------------
+async function load(){
+  try{const j=await api("products",{},"GET");products=normalize(j.products||[]);renderMenu()}
+  catch(e){$("menu").innerHTML=`<div class="nores">菜單載入失敗：${esc(e.message)}<br><button class="hbtn" style="margin-top:12px" onclick="load()">再試一次</button></div>`}
+}
+renderOpen();setInterval(renderOpen,60000);load();renderCart();
 </script>
-</body></html>
+</body>
+</html>
