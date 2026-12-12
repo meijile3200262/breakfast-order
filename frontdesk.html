@@ -151,11 +151,23 @@ async function api(action,data={}){
 }
 
 // ---------------- 提示音 ----------------
+let lastBeep=0;
 function beep(){
   if(!soundOn||!audioCtx)return;
-  try{[0,0.22,0.44].forEach(d=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime+d;
-    o.type="sine";o.frequency.value=880;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.25,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
-    o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+0.18)})}catch(e){}
+  lastBeep=Date.now();
+  try{
+    // 加大音量：方波（比較響亮）＋壓縮器避免破音，「叮叮叮」響兩輪
+    const comp=audioCtx.createDynamicsCompressor(),master=audioCtx.createGain();
+    comp.threshold.value=-10;comp.ratio.value=4;master.gain.value=1;
+    master.connect(comp);comp.connect(audioCtx.destination);
+    [0,0.3,0.6,1.2,1.5,1.8].forEach(d=>{
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime+d;
+      o.type="square";o.frequency.value=988;
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.9,t+0.015);
+      g.gain.setValueAtTime(0.9,t+0.17);g.gain.exponentialRampToValueAtTime(0.0001,t+0.24);
+      o.connect(g);g.connect(master);o.start(t);o.stop(t+0.26);
+    });
+  }catch(e){}
 }
 async function enableSound(){
   try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw 0;audioCtx=audioCtx||new AC();if(audioCtx.state==="suspended")await audioCtx.resume();
@@ -228,6 +240,12 @@ document.querySelector(".board").onclick=async e=>{
 $("tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;tab=b.dataset.t;
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll("[data-col]").forEach(c=>c.classList.toggle("show",c.dataset.col===tab))};
+// 還有「新訂單」沒人按「開始製作」時，每 1 分鐘再響一次，避免漏單
+const REMIND_MS=60000;
+setInterval(()=>{
+  const n=orders.filter(o=>o.status==="新訂單").length;
+  if(n&&soundOn&&Date.now()-lastBeep>=REMIND_MS-1000){beep();toast(`⏰ 還有 ${n} 筆新訂單還沒開始製作`)}
+},5000);
 // 每分鐘更新「幾分鐘前」與快到取餐時間的紅色提醒
 setInterval(()=>{if(orders.length&&!busyIds.size)render()},60000);
 
