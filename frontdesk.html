@@ -54,6 +54,7 @@ main{max-width:1400px;margin:auto;padding:0 18px 40px}
 .ono{font-size:22px;font-weight:900;letter-spacing:.5px}.ono small{font-size:12px;color:#aaa;font-weight:600;letter-spacing:0;margin-left:4px}
 .tag{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:15px;padding:5px 10px;border-radius:10px;white-space:nowrap}
 .tag.dine{background:#eaf1fb;color:var(--blue)}.tag.take{background:#fff1e3;color:var(--accent-d)}.tag.soon{background:#fde8e8;color:var(--red)}
+.paidline{font-size:13.5px;font-weight:800;margin-top:6px}.paidline.yes{color:#23845b}.paidline.no{color:#b94444}
 .who{font-size:13.5px;color:#666;margin:6px 0 8px;display:flex;gap:8px;flex-wrap:wrap}
 .who a{color:#666}
 .items{border-top:1px dashed #e5e2dd;border-bottom:1px dashed #e5e2dd;padding:6px 0;margin:4px 0 8px}
@@ -71,7 +72,8 @@ main{max-width:1400px;margin:auto;padding:0 18px 40px}
 .acts .go-making{background:var(--accent)}.acts .go-ready{background:#3cb371}.acts .go-done{background:var(--ink)}
 .small{background:#f3f2f0;color:#777;font-size:13px;padding:8px 10px}
 .small.cancel:hover{background:#fdeaea;color:var(--red)}
-.printed{font-size:12px;color:var(--green);font-weight:700}
+.printed{font-size:12px;color:var(--green);font-weight:700;display:flex;align-items:center;gap:6px}.printed.wait{color:#c9702e}
+.reprint{background:#eef6f1;color:var(--green);font-size:12px;padding:5px 9px;border-radius:9px}
 
 .backdrop{position:fixed;inset:0;background:#0007;z-index:40;display:none;align-items:center;justify-content:center;padding:16px}
 .backdrop.show{display:flex}
@@ -135,10 +137,12 @@ main{max-width:1400px;margin:auto;padding:0 18px 40px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 // 和點餐頁、商品管理頁共用同一個雲端後端。
-const API_URL = "https://script.google.com/macros/s/AKfycbzcLLXyp5OejCrqHg6prAJmLPJ6bO7iX2fcjf6__oKmgkX9YV-NfXhlNhwuTogoqoeM5Q/exec";
-const POLL_MS = 5000;           // 每 5 秒檢查一次新訂單
+const API_URL = "https://script.google.com/macros/s/AKfycbz1QBhuwL1Y6uebqEt2ISxjHYNZl4ZDjg5CLy01HZihx2Q5nenlfi8_NWdl6AlEuCYw4Q/exec";
+const POLL_MS = 8000;           // 約每 8～10 秒檢查一次新訂單（加一點隨機，避免多台裝置同時打後端）
+let prevStatus={}, ordersVer="";
 const $=id=>document.getElementById(id);
-let adminKey=sessionStorage.getItem("mgAdminKey")||"", orders=[], knownIds=null, lastJson="", freshIds=new Set();
+sessionStorage.removeItem("mgAdminKey");   // 舊版存的密碼
+let token=sessionStorage.getItem("mgAdminToken")||localStorage.getItem("mgPosToken")||"", orders=[], knownIds=null, lastJson="", freshIds=new Set();
 let audioCtx=null, soundOn=false, polling=null, busyIds=new Set(), tab="new";
 const money=n=>"NT$"+Number(n||0).toLocaleString("zh-TW");
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -146,7 +150,11 @@ let toastTimer;
 function toast(s){const t=$("toast");t.textContent=s;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2800)}
 
 async function api(action,data={}){
-  const res=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,...data,adminKey})});
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),25000);   // 25 秒沒回應就放棄
+  let res;
+  try{res=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,...data,token}),signal:ctl.signal})}
+  catch(e){throw Error(e.name==="AbortError"?"連線逾時":"網路連線失敗")}
+  finally{clearTimeout(timer)}
   const j=await res.json();if(!j.ok)throw Error(j.error||"雲端伺服器錯誤");return j;
 }
 
@@ -156,16 +164,13 @@ function beep(){
   if(!soundOn||!audioCtx)return;
   lastBeep=Date.now();
   try{
-    // 加大音量：方波（比較響亮）＋壓縮器避免破音，「叮叮叮」響兩輪
-    const comp=audioCtx.createDynamicsCompressor(),master=audioCtx.createGain();
-    comp.threshold.value=-10;comp.ratio.value=4;master.gain.value=1;
-    master.connect(comp);comp.connect(audioCtx.destination);
-    [0,0.3,0.6,1.2,1.5,1.8].forEach(d=>{
-      const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime+d;
-      o.type="square";o.frequency.value=988;
-      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.9,t+0.015);
-      g.gain.setValueAtTime(0.9,t+0.17);g.gain.exponentialRampToValueAtTime(0.0001,t+0.24);
-      o.connect(g);g.connect(master);o.start(t);o.stop(t+0.26);
+    // 柔和的「叮—咚」兩次（正弦波，像門鈴，不刺耳）
+    const t0=audioCtx.currentTime;
+    [[0,784],[0.4,587],[1.3,784],[1.7,587]].forEach(([d,f])=>{
+      const o=audioCtx.createOscillator(),a=audioCtx.createGain(),t=t0+d;
+      o.type="sine";o.frequency.value=f;
+      a.gain.setValueAtTime(0.0001,t);a.gain.exponentialRampToValueAtTime(0.3,t+0.02);a.gain.exponentialRampToValueAtTime(0.0001,t+0.9);
+      o.connect(a);a.connect(audioCtx.destination);o.start(t);o.stop(t+0.95);
     });
   }catch(e){}
 }
@@ -185,23 +190,28 @@ $("soundBanBtn").onclick=enableSound;
 const FLOW={"新訂單":{next:"製作中",label:"開始製作",cls:"go-making"},"製作中":{next:"可取餐",label:"可以取餐了",cls:"go-ready",back:"新訂單"},"可取餐":{next:"已完成",label:"完成取餐",cls:"go-done",back:"製作中"}};
 function hhmm(d){return d.toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",hour12:false})}
 function ago(iso){const m=Math.floor((Date.now()-new Date(iso))/60000);return m<1?"剛剛":m<60?m+" 分鐘前":Math.floor(m/60)+" 小時前"}
+// 台灣時間的今天／明天（預約單用）
+const dateTW=add=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(Date.now()+(add||0)*86400000));
+const isToday=o=>!o.pickupDate||o.pickupDate<=dateTW(0);
+function dayLabel(d){if(!d||d===dateTW(0))return "";return d===dateTW(1)?"明天 ":d.slice(5).replace("-","/")+" "}
 function pickupTag(o){
   if(o.pickup==="內用")return `<span class="tag dine">🍽 內用${o.tableNumber?" 桌 "+esc(o.tableNumber):""}</span>`;
   let soon="";
-  if(/^\d{2}:\d{2}$/.test(o.pickupTime||"")){const [h,m]=o.pickupTime.split(":").map(Number),t=new Date();t.setHours(h,m,0,0);const diff=(t-Date.now())/60000;if(diff<=10)soon=" soon"}
-  return `<span class="tag take${soon}">🥡 自取 ${esc(o.pickupTime||"")}</span>`;
+  if(/^\d{2}:\d{2}$/.test(o.pickupTime||"")&&(!o.pickupDate||o.pickupDate===dateTW(0))){const [h,m]=o.pickupTime.split(":").map(Number),t=new Date();t.setHours(h,m,0,0);const diff=(t-Date.now())/60000;if(diff<=10)soon=" soon"}
+  return `<span class="tag take${soon}">🥡 自取 ${esc(dayLabel(o.pickupDate)+(o.pickupTime||""))}</span>`;
 }
 function orderCard(o){
   const f=FLOW[o.status]||{},busy=busyIds.has(String(o.id));
   return `<article class="order${freshIds.has(String(o.id))?" fresh":""}">
     <div class="ohead"><div class="ono">#${esc(String(o.id).slice(-4))}<small>${esc(o.id)}</small></div>${pickupTag(o)}</div>
+    <div class="paidline ${o.paid?"yes":"no"}">${o.paid?"✔ 已收款（"+esc(o.paid.m)+"）":"● 尚未收款 "+money(o.total)}</div>
     <div class="who"><b>${esc(o.name)}</b><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div>
     <div class="items">${(o.items||[]).map(i=>`<div class="it"><div><div class="nm">${esc(i.name)}<span class="q">×${esc(i.qty)}</span></div>
       ${i.optionText?`<div class="op">${esc(i.optionText)}</div>`:""}${i.itemNote?`<div class="nt">※ ${esc(i.itemNote)}</div>`:""}</div>
       <div class="pr">${money(i.price*i.qty)}</div></div>`).join("")}</div>
     ${o.note?`<div class="onote">整筆備註：${esc(o.note)}</div>`:""}
     <div class="ofoot"><div><div class="total">${money(o.total)}</div><div class="meta">下單 ${hhmm(new Date(o.createdAt))}・${ago(o.createdAt)}</div></div>
-      ${o.printedAt?'<span class="printed">🖨 已列印</span>':""}</div>
+      ${o.printedAt?`<span class="printed">🖨 已列印<button class="reprint" data-reprint="${esc(o.id)}" ${busy?"disabled":""}>重印</button></span>`:o.status!=="新訂單"?'<span class="printed wait">🖨 等待出單…</span>':""}</div>
     <div class="acts">
       ${f.back?`<button class="small" data-id="${esc(o.id)}" data-s="${f.back}" ${busy?"disabled":""} title="退回上一步">↩</button>`:""}
       ${f.next?`<button class="main ${f.cls}" data-id="${esc(o.id)}" data-s="${f.next}" ${busy?"disabled":""}>${busy?"更新中…":f.label}</button>`:""}
@@ -217,15 +227,35 @@ function render(){
 }
 async function refresh(manual){
   try{
-    const j=await api("orders"),list=j.orders||[],json=JSON.stringify(list);
+    // 帶上版本號：訂單沒變動時後端只回 changed:false，不用重讀整張表
+    const j=await api("orders",{since:manual?"":ordersVer});ordersVer=j.ver||"";
+    if(j.changed===false){$("live").classList.remove("off");$("updated").textContent="已同步 "+hhmm(new Date())+"（約每 10 秒自動更新）";return}
+    const list=j.orders||[],json=JSON.stringify(list);
     const ids=new Set(list.map(o=>String(o.id)));
-    if(knownIds){const added=list.filter(o=>o.status==="新訂單"&&!knownIds.has(String(o.id)));if(added.length){added.forEach(o=>freshIds.add(String(o.id)));beep();toast(`🔔 ${added.length} 筆新訂單`);setTimeout(()=>{added.forEach(o=>freshIds.delete(String(o.id)));},4000)}}
-    knownIds=ids;
+    // 新進來的單，或是被退回「新訂單」的單，都要響
+    if(knownIds){const added=list.filter(o=>o.status==="新訂單"&&(!knownIds.has(String(o.id))||(prevStatus[String(o.id)]&&prevStatus[String(o.id)]!=="新訂單")));if(added.length){added.forEach(o=>freshIds.add(String(o.id)));beep();toast(`🔔 ${added.length} 筆新訂單`);setTimeout(()=>{added.forEach(o=>freshIds.delete(String(o.id)));},4000)}}
+    knownIds=ids;prevStatus={};list.forEach(o=>prevStatus[String(o.id)]=o.status);
     if(json!==lastJson||manual){orders=list;lastJson=json;render()}
-    $("live").classList.remove("off");$("updated").textContent="已同步 "+hhmm(new Date())+"（每 5 秒自動更新）";
-  }catch(e){$("live").classList.add("off");$("updated").textContent="連線失敗，自動重試中：" +e.message}
+    $("live").classList.remove("off");$("updated").textContent="已同步 "+hhmm(new Date())+"（約每 10 秒自動更新）";
+  }catch(e){
+    $("live").classList.add("off");$("updated").textContent="連線失敗，自動重試中：" +e.message;
+    if(/請重新登入|管理員密碼錯誤/.test(e.message)){   // token 過期：停止輪詢，回到登入畫面
+      clearTimeout(polling);polling=null;token="";sessionStorage.removeItem("mgAdminToken");
+      $("app").classList.add("hidden");$("loginBox").classList.remove("hidden");
+      ["soundBtn","qrBtn","statusLine"].forEach(id=>$(id).classList.add("hidden"));toast("登入已過期，請重新登入");
+    }
+  }
 }
 $("refreshBtn").onclick=()=>refresh(true);
+document.querySelector(".board").addEventListener("click",async e=>{
+  const r=e.target.closest("[data-reprint]");if(!r||r.disabled)return;
+  e.stopPropagation();const id=r.dataset.reprint;
+  if(!confirm(`重新列印 #${id.slice(-4)} 的明細、廚房單和貼紙？`))return;
+  busyIds.add(id);render();
+  try{await api("reprint",{id});toast(`#${id.slice(-4)} 已送出重印，列印小幫手幾秒內會出單`)}
+  catch(err){toast("重印失敗："+err.message)}
+  finally{busyIds.delete(id);await refresh(true)}
+},true);
 document.querySelector(".board").onclick=async e=>{
   const b=e.target.closest("button[data-s]");if(!b||b.disabled)return;
   const id=b.dataset.id,s=b.dataset.s,o=orders.find(x=>String(x.id)===id);
@@ -243,14 +273,14 @@ $("tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;tab=b.da
 // 還有「新訂單」沒人按「開始製作」時，每 1 分鐘再響一次，避免漏單
 const REMIND_MS=60000;
 setInterval(()=>{
-  const n=orders.filter(o=>o.status==="新訂單").length;
+  const n=orders.filter(o=>o.status==="新訂單"&&isToday(o)).length;   // 明天的預約單不用整晚一直響
   if(n&&soundOn&&Date.now()-lastBeep>=REMIND_MS-1000){beep();toast(`⏰ 還有 ${n} 筆新訂單還沒開始製作`)}
 },5000);
 // 每分鐘更新「幾分鐘前」與快到取餐時間的紅色提醒
 setInterval(()=>{if(orders.length&&!busyIds.size)render()},60000);
 
 // ---------------- QR Code ----------------
-const orderUrl=()=>new URL("index.html",location.href).href;
+const orderUrl=()=>location.protocol==="file:"?"https://meijile3200262.github.io/breakfast-order/index.html":new URL("index.html",location.href).href;
 $("qrBtn").onclick=()=>{
   $("qrcode").innerHTML="";
   if(window.QRCode)new QRCode($("qrcode"),{text:orderUrl(),width:200,height:200});else $("qrcode").textContent="QR Code 套件載入失敗，請確認網路";
@@ -265,18 +295,23 @@ $("qrPrintBtn").onclick=()=>{
 
 // ---------------- 登入 ----------------
 async function login(pw){
-  adminKey=pw;$("loginBtn").disabled=true;$("loginBtn").textContent="登入中…";
+  $("loginBtn").disabled=true;$("loginBtn").textContent="登入中…";
   try{
-    await api("login");sessionStorage.setItem("mgAdminKey",adminKey);
+    if(pw){
+      token="";const j=await api("login",{adminKey:pw});
+      if(!j.token)throw Error("後端還是舊版，請先更新並重新部署 backend.gs");
+      token=j.token;sessionStorage.setItem("mgAdminToken",token);$("pw").value="";
+    }else await api("check");
     $("loginBox").classList.add("hidden");$("app").classList.remove("hidden");
     ["soundBtn","qrBtn","statusLine"].forEach(id=>$(id).classList.remove("hidden"));
     renderSound();await refresh(true);
-    clearInterval(polling);polling=setInterval(refresh,POLL_MS);
-  }catch(e){adminKey="";sessionStorage.removeItem("mgAdminKey");toast("登入失敗："+e.message)}
+    clearTimeout(polling);
+    const loop=()=>{polling=setTimeout(async()=>{await refresh();if(polling)loop()},POLL_MS+Math.random()*2000)};loop();
+  }catch(e){token="";sessionStorage.removeItem("mgAdminToken");if(pw)toast("登入失敗："+e.message)}
   finally{$("loginBtn").disabled=false;$("loginBtn").textContent="登入"}
 }
 $("loginBtn").onclick=()=>{const pw=$("pw").value;if(!pw)return toast("請輸入管理員密碼");login(pw)};
 $("pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click()});
-if(adminKey)login(adminKey);
+if(token)login("");
 </script>
 </body></html>

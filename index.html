@@ -135,6 +135,7 @@ footer{text-align:center;color:#9a9385;font-size:12.5px;padding:34px 16px 10px;l
 .times{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 .times button{padding:8px 12px;border-radius:11px;background:#f3eee4;font-weight:700;font-size:14px}
 .times button.on{background:var(--green);color:#fff}.times button:disabled{opacity:.4;cursor:not-allowed}
+#daySeg{margin-bottom:8px}#daySeg button:disabled{opacity:.4;cursor:not-allowed}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .total{display:flex;justify-content:space-between;align-items:baseline;font-weight:900;font-size:20px;margin:14px 0 2px}
 .total b{color:var(--price);font-size:24px}
@@ -231,6 +232,7 @@ footer{text-align:center;color:#9a9385;font-size:12.5px;padding:34px 16px 10px;l
   <div class="seg" id="pickSeg"><button data-p="自取" class="on">🥡 自取外帶</button><button data-p="內用">🍽 內用</button></div>
   <div id="timeBox">
    <div class="sec-label">希望取餐時間 <span class="pill">06:30～12:30</span></div>
+   <div class="seg" id="daySeg"><button data-d="0" class="on">今天</button><button data-d="1">明天</button></div>
    <div class="times" id="timeChips"></div>
    <input id="pickupTime" type="time" min="06:30" max="12:30">
   </div>
@@ -257,7 +259,7 @@ footer{text-align:center;color:#9a9385;font-size:12.5px;padding:34px 16px 10px;l
 
 <script>
 // 請將下方網址換成部署後的 Apps Script 網頁應用程式網址；所有裝置共用同一個網址。
-const API_URL = "https://script.google.com/macros/s/AKfycbzcLLXyp5OejCrqHg6prAJmLPJ6bO7iX2fcjf6__oKmgkX9YV-NfXhlNhwuTogoqoeM5Q/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbz1QBhuwL1Y6uebqEt2ISxjHYNZl4ZDjg5CLy01HZihx2Q5nenlfi8_NWdl6AlEuCYw4Q/exec";
 const MENU_CATEGORIES=["套餐","義大利麵","蛋包飯、燉飯","經典早餐系列","滿分堡系列","鬆餅堡系列","烤果醬系列","餅皮系列","豆皮蛋餅系列","手工捲餅系列","台式早餐系列","鐵板麵系列","鍋燒麵系列","沙拉&濃湯","單點系列","飲料"];
 const LEGACY_CATEGORY_MAP={"吐司":"經典早餐系列","漢堡":"滿分堡系列","蛋餅":"餅皮系列","飲料":"飲料","其他":"單點系列","特色系列":"單點系列","鍋燒麵":"鍋燒麵系列","早午餐精選":"套餐","主廚推薦":"蛋包飯、燉飯"};
 // 有第二排小分類的分類：商品名稱結尾是哪個字，就歸到哪個小分類。
@@ -268,14 +270,28 @@ const $=id=>document.getElementById(id);
 const money=n=>"NT$"+Number(n||0).toLocaleString("zh-TW");
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const store={get(k){try{return localStorage.getItem(k)||""}catch(e){return ""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let products=[],cart={},subSel={},optP=null,optQty=1,pickup="自取",submitting=false,lastOrder=null,trackTimer=null;
+let products=[],cart={},subSel={},optP=null,optQty=1,pickup="自取",pickDay=0,submitting=false,lastOrder=null,trackTimer=null,pendingReq="";
 let toastT;function toast(s){const t=$("toast");t.textContent=s;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2300)}
 
 async function api(action,data={},method="POST"){
   let url=API_URL,opts={method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,...data})};
   if(method==="GET"){const u=new URL(API_URL);Object.entries({action,...data}).forEach(([k,v])=>u.searchParams.set(k,v));url=u.toString();opts={method:"GET"}}
-  const res=await fetch(url,opts),j=await res.json();if(!j.ok)throw Error(j.error||"雲端伺服器錯誤");return j;
+  // 20 秒沒回應就放棄，不要讓按鈕一直轉圈
+  const ctl=window.AbortController?new AbortController():null,timer=ctl&&setTimeout(()=>ctl.abort(),20000);
+  if(ctl)opts.signal=ctl.signal;
+  let res;
+  try{res=await fetch(url,opts)}catch(e){throw Error(e.name==="AbortError"?"連線逾時，請再試一次":"網路連線失敗，請再試一次")}
+  finally{clearTimeout(timer)}
+  const j=await res.json();if(!j.ok)throw Error(j.error||"雲端伺服器錯誤");return j;
 }
+// 時間一律用台灣時間（顧客手機時區設錯也不會算錯）
+const twHM=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Taipei",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+const nowHM=()=>twHM.format(new Date()).replace(/^24/,"00");
+const toMin=s=>Number(s.slice(0,2))*60+Number(s.slice(3,5));
+const toHM=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const dateTW=add=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(Date.now()+(add||0)*86400000));
+// 取餐日期顯示：今天不顯示、明天顯示「明天」、其他顯示 12/14
+function dayLabel(d){if(!d||d===dateTW(0))return "";if(d===dateTW(1))return "明天 ";return d.slice(5).replace("-","/")+" "}
 // 台灣手機：只留數字；打 8 碼自動補 09，打 9 碼且 9 開頭補 0
 const digits=v=>String(v||"").replace(/\D/g,"").slice(0,10);
 function normPhone(v){let n=digits(v);if(n.length===8)n="09"+n;else if(n.length===9&&n[0]==="9")n="0"+n;return n}
@@ -295,8 +311,7 @@ const hasOpts=p=>(p.options||[]).some(g=>(g.choices||[]).length);
 const fromPrice=p=>hasOpts(p)&&(p.options||[]).some(g=>g.required!==false&&g.choices.some(c=>c.price>0))?"<small>起</small>":"";
 
 // ---------------- 營業狀態 ----------------
-function hm(d){return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
-function renderOpen(){const n=hm(new Date()),open=n>=OPEN_FROM&&n<=OPEN_TO,el=$("openState");
+function renderOpen(){const n=nowHM(),open=n>=OPEN_FROM&&n<=OPEN_TO,el=$("openState");
   el.classList.toggle("closed",!open);el.lastElementChild.textContent=open?`線上點餐中・取餐至 ${OPEN_TO}`:`可預約明日取餐・${OPEN_FROM}～${OPEN_TO}`}
 
 // ---------------- 菜單 ----------------
@@ -339,7 +354,7 @@ $("menu").onclick=e=>{
 };
 
 // ---------------- 選規格 ----------------
-const isMulti=g=>g.multi===true||g.name==="加料";
+const isMulti=g=>g.multi===true||(g.multi===undefined&&g.name==="加料");
 function openOptions(p){
   optP=p;optQty=1;$("qNum").textContent=1;$("itemNote").value="";
   $("optTitle").textContent=p.name;$("optPic").innerHTML=picHtml(p);
@@ -422,33 +437,51 @@ $("pickSeg").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;picku
   $("timeBox").classList.toggle("hidden",pickup==="內用");$("tableBox").classList.toggle("hidden",pickup!=="內用");
   $("payHint").textContent=pickup==="內用"?"內用送出後，請先至櫃檯結帳，店家會依序為您準備。":"送出後店家會開始準備，取餐時於現場付款。可在「我的訂單」查看製作進度。";
   if(pickup==="內用")$("tableNumber").focus()};
+// 今天還來得及（打烊前 10 分鐘）才能選今天，不然只能預約明天
+const todayOk=()=>toMin(nowHM())<=toMin(OPEN_TO)-10;
 function renderTimes(){
-  const now=new Date(),chips=[15,30,45,60].map(m=>{const t=new Date(now.getTime()+m*60000);t.setMinutes(Math.ceil(t.getMinutes()/5)*5,0,0);return {m,v:hm(t)}});
-  $("timeChips").innerHTML=chips.map(c=>{const ok=c.v>=OPEN_FROM&&c.v<=OPEN_TO;return `<button data-t="${c.v}" ${ok?"":"disabled"}>${c.m} 分鐘後 ${c.v}</button>`}).join("");
+  if(!todayOk())pickDay=1;
+  document.querySelectorAll("#daySeg button").forEach(b=>{b.classList.toggle("on",+b.dataset.d===pickDay);b.disabled=b.dataset.d==="0"&&!todayOk()});
+  let chips;
+  if(pickDay===0){const n=toMin(nowHM());chips=[15,30,45,60].map(m=>{const v=toHM(Math.ceil((n+m)/5)*5);return {label:`${m} 分鐘後 ${v}`,v}})}
+  else chips=["07:00","07:30","08:00","08:30","09:00","10:00"].map(v=>({label:v,v}));
+  chips=chips.filter(c=>c.v>=OPEN_FROM&&c.v<=OPEN_TO);
+  $("timeChips").innerHTML=chips.map(c=>`<button data-t="${c.v}">${c.label}</button>`).join("");
+  const t=$("pickupTime");t.min=pickDay===0&&nowHM()>OPEN_FROM?nowHM():OPEN_FROM;
+  if(t.value&&!validTime(t.value))t.value="";
   markTime();
 }
+$("daySeg").onclick=e=>{const b=e.target.closest("[data-d]");if(!b||b.disabled)return;pickDay=+b.dataset.d;renderTimes()};
 function markTime(){document.querySelectorAll("#timeChips button").forEach(b=>b.classList.toggle("on",b.dataset.t===$("pickupTime").value))}
 $("timeChips").onclick=e=>{const b=e.target.closest("[data-t]");if(!b||b.disabled)return;$("pickupTime").value=b.dataset.t;markTime()};
 $("pickupTime").addEventListener("input",markTime);
 
 // ---------------- 送出訂單 ----------------
-const validTime=v=>/^\d{2}:\d{2}$/.test(v)&&v>=OPEN_FROM&&v<=OPEN_TO;
+// 今天的話，時間不能已經過了
+const validTime=v=>/^\d{2}:\d{2}$/.test(v)&&v>=OPEN_FROM&&v<=OPEN_TO&&(pickDay===1||toMin(v)>=toMin(nowHM()));
 $("submitOrder").onclick=async()=>{
   if(submitting)return;
   const items=Object.values(cart).map(l=>{const p=products.find(x=>String(x.id)===String(l.id));return p?{id:p.id,name:p.name,price:Number(l.unitPrice),basePrice:Number(p.price),qty:l.qty,options:l.options||[],optionText:l.optionText||"",itemNote:l.itemNote||""}:null}).filter(Boolean);
   if(!items.length)return toast("購物車是空的");
   const name=$("customerName").value.trim(),phone=normPhone($("phone").value);$("phone").value=phone;
   const pickupTime=pickup==="內用"?"":$("pickupTime").value,tableNumber=pickup==="內用"?$("tableNumber").value.trim():"";
-  if(pickup!=="內用"&&!validTime(pickupTime))return toast("請選擇 06:30～12:30 之間的取餐時間");
+  if(pickup!=="內用"&&!validTime(pickupTime))return toast(pickDay===0?"請選擇 06:30～12:30 之間、還沒過的取餐時間":"請選擇 06:30～12:30 之間的取餐時間");
   if(pickup==="內用"&&!tableNumber)return toast("內用請填桌號");
   if(!name)return toast("請填姓名或稱呼");
   if(!validMobile(phone))return toast("請填 09 開頭的 10 碼手機（可只打後 8 碼）");
-  const order={id:"MG"+Date.now().toString().slice(-8),createdAt:new Date().toISOString(),name,phone,pickup,tableNumber,pickupTime,note:$("note").value,items,total:items.reduce((s,x)=>s+x.price*x.qty,0),status:"新訂單"};
+  const pickupDate=pickup==="內用"?dateTW(0):dateTW(pickDay);
+  const order={id:"MG"+Date.now().toString().slice(-8),createdAt:new Date().toISOString(),name,phone,pickup,tableNumber,pickupTime,pickupDate,note:$("note").value,items,total:items.reduce((s,x)=>s+x.price*x.qty,0),status:"新訂單"};
   submitting=true;const btn=$("submitOrder");btn.disabled=true;btn.textContent="送出中，請稍候…";
   try{
-    await api("newOrder",{order});
+    // 同一張單重送（網路慢又按一次）會帶同一個 requestId，後端不會重複建單
+    if(!pendingReq)pendingReq=Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+    const res=await api("newOrder",{order,requestId:pendingReq});
+    pendingReq="";
+    if(res.id)order.id=res.id;
+    if(res.pickupDate)order.pickupDate=res.pickupDate;                    // 訂單編號由後端產生，最後 4 碼就是取餐號碼
+    if(Number.isFinite(res.total))order.total=res.total;
     store.set("mgName",name);store.set("mgPhone",phone);
-    cart={};renderCart();$("note").value="";$("tableNumber").value="";$("pickupTime").value="";
+    cart={};renderCart();$("note").value="";$("tableNumber").value="";$("pickupTime").value="";pickDay=0;
     closeMask("coMask");lastOrder=order;showDone(order,"新訂單");startTrack();
   }catch(e){
     if(/價格已更新|售完|下架/.test(e.message)){const msgs=await syncCart();toast((msgs.length?msgs.join("\n"):e.message.replace("價格已更新：",""))+"\n請確認後再按一次送出");if(Object.keys(cart).length)renderCheckout()}
@@ -465,7 +498,7 @@ function trackHtml(status){
 }
 function showDone(o,status){
   $("doneBody").innerHTML=`<div class="muted" style="color:var(--muted)">取餐號碼</div><div class="big">#${esc(o.id.slice(-4))}</div>
-    <div style="font-weight:800">${o.pickup==="內用"?`🍽 內用・桌號 ${esc(o.tableNumber)}`:`🥡 自取・${esc(o.pickupTime)}`}</div>
+    <div style="font-weight:800">${o.pickup==="內用"?`🍽 內用・桌號 ${esc(o.tableNumber)}`:`🥡 自取・${esc(dayLabel(o.pickupDate))}${esc(o.pickupTime)}`}</div>
     ${o.pickup==="內用"?`<div class="paynow">💰 請先至櫃檯結帳<small>告訴店員取餐號碼 #${esc(o.id.slice(-4))}・合計 ${money(o.total)}</small></div>`:""}
     ${trackHtml(status)}<div class="fine">${o.pickup==="內用"?"":`合計 ${money(o.total)}・取餐時付款<br>`}這個畫面會自動更新製作進度，也可以在「我的訂單」查看。</div>`;
   openMask("doneMask");
@@ -474,7 +507,7 @@ function startTrack(){
   clearInterval(trackTimer);
   trackTimer=setInterval(async()=>{
     if(!lastOrder||!$("doneMask").classList.contains("show")){clearInterval(trackTimer);return}
-    try{const j=await api("myOrders",{phone:lastOrder.phone},"GET"),o=(j.orders||[]).find(x=>x.id===lastOrder.id);if(o)showDone(lastOrder,o.status)}catch(e){}
+    try{const j=await api("orderStatus",{id:lastOrder.id,phone:lastOrder.phone},"GET");if(j.status)showDone(lastOrder,j.status)}catch(e){}
   },15000);
 }
 $("doneOk").onclick=()=>closeMask("doneMask");
@@ -490,7 +523,7 @@ async function lookup(){
   $("myOrders").innerHTML=`<div class="nores">查詢中…</div>`;
   try{const j=await api("myOrders",{phone},"GET"),list=j.orders||[];
     $("myOrders").innerHTML=list.length?list.map(o=>`<div class="ocard"><div class="oh"><b>#${esc(String(o.id).slice(-4))}</b><span class="pill">${esc(o.status)}</span></div>
-      <div class="meta">${new Date(o.createdAt).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}・${o.pickup==="內用"?`內用 桌${esc(o.tableNumber)}`:`自取 ${esc(o.pickupTime||"")}`}</div>
+      <div class="meta">${new Date(o.createdAt).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}・${o.pickup==="內用"?`內用 桌${esc(o.tableNumber)}`:`自取 ${esc(dayLabel(o.pickupDate))}${esc(o.pickupTime||"")}`}</div>
       ${(o.items||[]).map(i=>`<div class="it"><div>${esc(i.name)} ×${esc(i.qty)}${i.optionText?`<small>${esc(i.optionText)}</small>`:""}</div><div>${money(i.price*i.qty)}</div></div>`).join("")}
       <div class="it" style="font-weight:900;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px"><div>合計</div><div style="color:var(--price)">${money(o.total)}</div></div>
       ${trackHtml(o.status)}</div>`).join(""):`<div class="nores">查不到這支電話的訂單</div>`;
@@ -509,8 +542,16 @@ backTop.onclick=()=>window.scrollTo({top:0,behavior:"smooth"});
 
 // ---------------- 開始 ----------------
 async function load(){
-  try{const j=await api("products",{},"GET");products=normalize(j.products||[]);renderMenu()}
-  catch(e){$("menu").innerHTML=`<div class="nores">菜單載入失敗：${esc(e.message)}<br><button class="hbtn" style="margin-top:12px" onclick="load()">再試一次</button></div>`}
+  // 先用上次存的菜單馬上顯示，再到背景抓最新的（不用等雲端慢慢回應）
+  if(!products.length){try{const c=JSON.parse(store.get("mgMenu")||"null");if(Array.isArray(c)&&c.length){products=normalize(c);renderMenu()}}catch(e){}}
+  try{
+    const j=await api("products",{},"GET"),fresh=normalize(j.products||[]);
+    if(JSON.stringify(fresh)!==JSON.stringify(products)){products=fresh;renderMenu();renderCart()}
+    store.set("mgMenu",JSON.stringify(j.products||[]));
+  }catch(e){
+    if(products.length)toast("菜單更新失敗，目前顯示的可能不是最新菜單");
+    else $("menu").innerHTML=`<div class="nores">菜單載入失敗：${esc(e.message)}<br><button class="hbtn" style="margin-top:12px" onclick="load()">再試一次</button></div>`;
+  }
 }
 renderOpen();setInterval(renderOpen,60000);load();renderCart();
 </script>
