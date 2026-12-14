@@ -49,8 +49,10 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--green-2);bo
 
 /* 菜單 */
 main{max-width:1120px;margin:auto;padding:0 16px}
-.sec{scroll-margin-top:118px;padding-top:22px}
+.sec{scroll-margin-top:calc(var(--topH,108px) + 8px);padding-top:22px}
 .sec-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+/* 有小分類的系列：往下滑時，標題和小分類按鈕固定在上方，滑出這個系列才離開 */
+.sec-head.sticky{position:sticky;top:var(--topH,108px);z-index:15;background:var(--cream);margin:0 -16px 12px;padding:8px 16px;box-shadow:0 8px 10px -10px #3b2a1040}
 .sec-head h2{margin:0;font-size:20px;color:var(--green);display:flex;align-items:center;gap:8px}
 .sec-head h2::before{content:"";width:5px;height:20px;border-radius:3px;background:var(--gold)}
 .subs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
@@ -263,7 +265,9 @@ const API_URL = "https://script.google.com/macros/s/AKfycbz1QBhuwL1Y6uebqEt2ISxj
 const MENU_CATEGORIES=["套餐","義大利麵","蛋包飯、燉飯","經典早餐系列","滿分堡系列","鬆餅堡系列","烤果醬系列","餅皮系列","豆皮蛋餅系列","手工捲餅系列","台式早餐系列","鐵板麵系列","鍋燒麵系列","沙拉&濃湯","單點系列","飲料"];
 const LEGACY_CATEGORY_MAP={"吐司":"經典早餐系列","漢堡":"滿分堡系列","蛋餅":"餅皮系列","飲料":"飲料","其他":"單點系列","特色系列":"單點系列","鍋燒麵":"鍋燒麵系列","早午餐精選":"套餐","主廚推薦":"蛋包飯、燉飯"};
 // 有第二排小分類的分類：商品名稱結尾是哪個字，就歸到哪個小分類。
-const SUBCATS={"經典早餐系列":["吐司","漢堡","湯種","乳酪","丹麥","可頌"],"餅皮系列":["蛋餅","河粉","蔥抓餅"]};
+const SUBCATS={"經典早餐系列":["吐司","漢堡","湯種","乳酪","丹麥","可頌"],"餅皮系列":["蛋餅","河粉","蔥抓蛋餅"]};
+// 小分類的別名：名稱結尾是「蔥抓餅」的商品也歸到「蔥抓蛋餅」（不用改商品名稱）
+const SUB_ALIAS={"蔥抓餅":"蔥抓蛋餅"};
 const OPEN_FROM="06:30", OPEN_TO="12:30";
 
 const $=id=>document.getElementById(id);
@@ -300,7 +304,8 @@ const validMobile=v=>/^09\d{8}$/.test(v);
 
 function normalize(list){return list.map(p=>{if(MENU_CATEGORIES.includes(p.category))return p;let c=LEGACY_CATEGORY_MAP[p.category]||"單點系列";
   if(p.category==="吐司"&&/(果醬|奶酥|巧克力|花生醬)/.test(p.name||""))c="烤果醬系列";if(p.category==="蛋餅"&&/豆皮/.test(p.name||""))c="豆皮蛋餅系列";return {...p,category:c}})}
-function subOf(p){const l=SUBCATS[p.category];return l?(l.find(s=>String(p.name||"").endsWith(s))||"其他"):""}
+// 看名稱結尾分小分類；先比對長的字（「蔥抓蛋餅」要比「蛋餅」先判斷，才不會被歸錯）
+function subOf(p){const l=SUBCATS[p.category];if(!l)return "";const n=String(p.name||""),f=[...l,...Object.keys(SUB_ALIAS)].sort((a,b)=>b.length-a.length).find(s=>n.endsWith(s));return f?(SUB_ALIAS[f]||f):"其他"}
 function imgSrc(v){v=String(v||"").trim();if(!v)return "";if(/^(https?:|data:|\/|\.\/|\.\.\/)/i.test(v))return v;if(/^images\//i.test(v))return encodeURI(v);return "images/"+encodeURI(v)}
 function picHtml(p){const s=imgSrc(p.image),e=esc(p.emoji||"🍽️");return s?`<img src="${esc(s)}" alt="${esc(p.name)}" loading="lazy" data-e="${e}" onerror="this.parentNode.insertAdjacentText('afterbegin',this.dataset.e);this.remove()">`:e}
 function badges(p){const t=p.tags||[],b=[];if(t.includes("主推"))b.push('<span class="badge top">👍 主推</span>');if(t.includes("熱門推薦"))b.push('<span class="badge hot">🔥 熱門</span>');if(t.includes("新升級"))b.push('<span class="badge new">NEW</span>');return b.length?`<div class="badges">${b.join("")}</div>`:""}
@@ -330,10 +335,11 @@ function renderMenu(){
     if(SUBCATS[c]&&!q){const present=new Set(list.map(subOf)),opts=["全部",...SUBCATS[c].filter(s=>present.has(s)),...(present.has("其他")?["其他"]:[])],cur=opts.includes(subSel[c])?subSel[c]:"全部";
       subs=`<div class="subs">${opts.map(s=>`<button class="${s===cur?"on":""}" data-sub="${esc(s)}" data-cat="${esc(c)}">${esc(s)}</button>`).join("")}</div>`;
       if(cur!=="全部")list=list.filter(p=>subOf(p)===cur)}
-    return `<section class="sec" id="sec-${i}" data-cat="${esc(c)}"><div class="sec-head"><h2>${esc(c)}</h2>${subs}</div><div class="grid">${list.map(cardHtml).join("")}</div></section>`;
+    return `<section class="sec" id="sec-${i}" data-cat="${esc(c)}"><div class="sec-head${subs?" sticky":""}"><h2>${esc(c)}</h2>${subs}</div><div class="grid">${list.map(cardHtml).join("")}</div></section>`;
   }).join("");
   $("menu").innerHTML=html||`<div class="nores">找不到「${esc(q)}」相關的餐點</div>`;
   $("cats").innerHTML=cats.map((c,i)=>`<button data-go="${i}">${esc(c)}</button>`).join("");
+  if(typeof setTopH==='function')setTopH();
   watchSections();
 }
 let observer;
@@ -345,7 +351,12 @@ function watchSections(){
 $("cats").onclick=e=>{const b=e.target.closest("[data-go]");if(!b)return;const s=$("sec-"+b.dataset.go);if(s)s.scrollIntoView({behavior:"smooth"})};
 $("q").addEventListener("input",()=>renderMenu());
 $("menu").onclick=e=>{
-  const sb=e.target.closest("[data-sub]");if(sb){subSel[sb.dataset.cat]=sb.dataset.sub;renderMenu();return}
+  const sb=e.target.closest("[data-sub]");if(sb){
+    subSel[sb.dataset.cat]=sb.dataset.sub;renderMenu();
+    // 已經滑到這個系列中間時，換小分類後跳回這個系列的開頭，才看得到第一樣
+    const sec=[...document.querySelectorAll(".sec")].find(x=>x.dataset.cat===sb.dataset.cat);
+    if(sec&&sec.getBoundingClientRect().top<document.querySelector(".top").offsetHeight)sec.scrollIntoView();
+    return}
   const card=e.target.closest(".card");if(!card)return;
   const p=products.find(x=>String(x.id)===card.dataset.id);if(!p)return;
   if(isOut(p))return toast(`「${p.name}」今日已售完`);
@@ -553,6 +564,10 @@ async function load(){
     else $("menu").innerHTML=`<div class="nores">菜單載入失敗：${esc(e.message)}<br><button class="hbtn" style="margin-top:12px" onclick="load()">再試一次</button></div>`;
   }
 }
+// 上方固定列（店名＋分類）的實際高度，給固定的小分類列對齊用
+function setTopH(){document.documentElement.style.setProperty("--topH",document.querySelector(".top").offsetHeight+"px")}
+window.addEventListener("resize",setTopH);setTopH();
+if(window.ResizeObserver)new ResizeObserver(setTopH).observe(document.querySelector(".top"));   // 分類列載入後高度會變，跟著更新
 renderOpen();setInterval(renderOpen,60000);load();renderCart();
 </script>
 </body>

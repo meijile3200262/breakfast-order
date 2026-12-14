@@ -269,7 +269,9 @@ input:focus,textarea:focus{outline:0;border-color:var(--accent)}
 var API_URL = "https://script.google.com/macros/s/AKfycbz1QBhuwL1Y6uebqEt2ISxjHYNZl4ZDjg5CLy01HZihx2Q5nenlfi8_NWdl6AlEuCYw4Q/exec";
 var MENU_CATEGORIES=["套餐","義大利麵","蛋包飯、燉飯","經典早餐系列","滿分堡系列","鬆餅堡系列","烤果醬系列","餅皮系列","豆皮蛋餅系列","手工捲餅系列","台式早餐系列","鐵板麵系列","鍋燒麵系列","沙拉&濃湯","單點系列","飲料"];
 var LEGACY_CATEGORY_MAP={"吐司":"經典早餐系列","漢堡":"滿分堡系列","蛋餅":"餅皮系列","飲料":"飲料","其他":"單點系列","特色系列":"單點系列","鍋燒麵":"鍋燒麵系列","早午餐精選":"套餐","主廚推薦":"蛋包飯、燉飯"};
-var SUBCATS={"經典早餐系列":["吐司","漢堡","湯種","乳酪","丹麥","可頌"],"餅皮系列":["蛋餅","河粉","蔥抓餅"]};
+var SUBCATS={"經典早餐系列":["吐司","漢堡","湯種","乳酪","丹麥","可頌"],"餅皮系列":["蛋餅","河粉","蔥抓蛋餅"]};
+// 小分類的別名：名稱結尾是「蔥抓餅」的商品也歸到「蔥抓蛋餅」（不用改商品名稱）
+var SUB_ALIAS={"蔥抓餅":"蔥抓蛋餅"};
 var PAY_METHODS=["現金"];
 
 function $(id){return document.getElementById(id)}
@@ -320,7 +322,9 @@ function normalize(list){return list.map(function(p){
   if(p.category==="蛋餅"&&/豆皮/.test(p.name||""))c="豆皮蛋餅系列";
   return Object.assign({},p,{category:c});
 })}
-function subOf(p){var l=SUBCATS[p.category];if(!l)return "";var f=l.filter(function(s){return String(p.name||"").slice(-s.length)===s})[0];return f||"其他"}
+// 看名稱結尾分小分類；先比對長的字（「蔥抓蛋餅」要比「蛋餅」先判斷，才不會被歸錯）
+function subOf(p){var l=SUBCATS[p.category];if(!l)return "";var n=String(p.name||""),keys=l.concat(Object.keys(SUB_ALIAS)).sort(function(a,b){return b.length-a.length});
+  var f=keys.filter(function(s){return n.slice(-s.length)===s})[0];return f?(SUB_ALIAS[f]||f):"其他"}
 function soldOut(p){return p.soldOutDate===todayTW()}
 
 /* ---------- 登入 ---------- */
