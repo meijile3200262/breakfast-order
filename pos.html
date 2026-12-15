@@ -99,6 +99,8 @@ input:focus,textarea:focus{outline:0;border-color:var(--accent)}
 /* 分頁：點餐 / 訂單 */
 .bar button.tab{font-size:16px;background:#ffffff1f}.bar button.tab.on{background:#fff;color:var(--green)}
 .bar button.snd{background:#c0392b}.bar button.snd.ok{background:#ffffff22}
+#offBanner{flex:none;background:#c0392b;color:#fff;font-weight:800;padding:9px 14px;text-align:center}
+#offBanner.warn{background:#fff4d6;color:#8a5a00;border-bottom:1px solid #f0d48a}
 #soundBanner{flex:none;background:#fff4e6;color:#8a4b00;font-weight:800;padding:9px 14px;text-align:center;cursor:pointer;border-bottom:1px solid #f6d3ad}
 #boardView{flex:1;overflow-y:auto;min-height:0}
 /* 訂單板（原櫃台接單頁），樣式都限定在 #board 裡，不會影響點餐畫面 */
@@ -225,6 +227,7 @@ input:focus,textarea:focus{outline:0;border-color:var(--accent)}
     <button id="reloadBtn">↻ 菜單</button>
     <button id="exitBtn" title="關閉收銀／登出">⏻</button>
   </div>
+  <div id="offBanner" class="hidden"></div>
   <div id="soundBanner" class="hidden">🔔 請點一下這裡開啟提示音，有新訂單才會「叮叮叮」提醒</div>
   <div id="body">
     <div id="menu">
@@ -296,12 +299,66 @@ var token=store.get("mgPosToken"), products=[], cart=[], mode="自取", cat="", 
 
 /* ---------- 後端 ---------- */
 function api(action,data){
+  if(navigator.onLine===false){var off=new Error("網路斷線");off.offline=true;return Promise.reject(off)}   // 電腦知道自己沒網路：馬上失敗，不用等
   var body=JSON.stringify(Object.assign({action:action},data||{},{token:token}));
   // 25 秒沒回應就放棄，不要讓畫面一直卡在「送出中」
   var ctl=window.AbortController?new AbortController():null,timer=ctl&&setTimeout(function(){ctl.abort()},25000);
   return fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:body,signal:ctl?ctl.signal:undefined}).then(function(r){return r.json()}).then(function(j){
     clearTimeout(timer);$("net").className="";if(!j.ok)throw new Error(j.error||"雲端伺服器錯誤");return j
-  },function(e){clearTimeout(timer);throw new Error(e&&e.name==="AbortError"?"連線逾時，請再試一次":"網路連線失敗："+((e&&e.message)||e))});
+  },function(e){
+    clearTimeout(timer);
+    var err=new Error(e&&e.name==="AbortError"?"連線逾時，請再試一次":"網路連線失敗："+((e&&e.message)||e));
+    err.offline=true;err.timeout=!!(e&&e.name==="AbortError");   // 連不上雲端（不是後端回報的錯誤）
+    throw err;
+  });
+}
+
+/* ---------- 本機列印小幫手（同一台電腦，不經過雲端：開錢箱立刻、斷網也能出單） ---------- */
+var LOCAL_URL="http://127.0.0.1:8765", localOK=null, netDown=false, syncing=false;
+function local(path,data,ms){
+  var ctl=window.AbortController?new AbortController():null,timer=ctl&&setTimeout(function(){ctl.abort()},ms||6000);
+  return fetch(LOCAL_URL+path,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data||{}),signal:ctl?ctl.signal:undefined})
+    .then(function(r){return r.json()}).then(function(j){
+      clearTimeout(timer);if(localOK!==true){localOK=true;renderNet()}
+      if(!j.ok)throw new Error(j.error||"列印小幫手錯誤");return j;
+    },function(){clearTimeout(timer);localOK=false;renderNet();throw new Error("連不到列印小幫手，請確認黑色視窗有開著")});
+}
+function checkLocal(){return local("/ping").catch(function(){})}
+// 現金收款後開錢箱：先叫本機小幫手（立刻開），失敗才改走雲端（約 5 秒）
+function openDrawerNow(){
+  return local("/drawer").catch(function(){
+    return api("openDrawer").then(function(){toast("本機開錢箱失敗，已改用雲端通知（約 5 秒）")},function(){toast("錢箱打不開，請用鑰匙打開")});
+  });
+}
+
+/* ---------- 離線單：斷網時先存在這台電腦、先出單，網路恢復後自動補傳 ---------- */
+function offlineQ(){try{var q=JSON.parse(store.get("mgPosOffline")||"[]");return Array.isArray(q)?q:[]}catch(e){return []}}
+function saveQ(q){store.set("mgPosOffline",JSON.stringify(q));renderNet()}
+function nextLocalNo(){   // 離線取餐號碼 L001、L002…，每天重新算，不會和線上的號碼撞號
+  var d=todayTW(),k={};try{k=JSON.parse(store.get("mgPosLocalSeq")||"{}")}catch(e){}
+  var n=(k.d===d?k.n:0)+1;store.set("mgPosLocalSeq",JSON.stringify({d:d,n:n}));return "L"+("00"+n).slice(-3);
+}
+function syncOffline(){
+  var q=offlineQ().filter(function(x){return !x.error});
+  if(!q.length||syncing||!token||netDown)return;
+  syncing=true;var x=q[0];
+  api("newOrder",{pos:true,offline:true,printed:true,localDrawer:true,requestId:x.rid,order:x.order}).then(function(){
+    saveQ(offlineQ().filter(function(y){return y.rid!==x.rid}));syncing=false;
+    toast("離線單 #"+x.no+" 已補傳到雲端");refresh(true);syncOffline();
+  }).catch(function(e){
+    syncing=false;
+    if(e.offline||authFailed(e))return;   // 還是沒網路或要重新登入：下次再試
+    var all=offlineQ();all.forEach(function(y){if(y.rid===x.rid)y.error=e.message});saveQ(all);
+    toast("離線單 #"+x.no+" 補傳失敗："+e.message);
+  });
+}
+function renderNet(){
+  var q=offlineQ(),bad=q.filter(function(x){return x.error}).length,msg="",cls="";
+  if(netDown)msg="⚠ 網路斷線中：線上訂單暫時看不到，結帳會改用離線出單"+(q.length?"（"+q.length+" 張待補傳）":"")+(localOK===false?"　※ 列印小幫手也沒有回應，無法出單！":"");
+  else if(bad){msg="⚠ 有 "+bad+" 張離線單補傳失敗，請到雲端試算表手動補登";cls="warn"}
+  else if(q.length){msg="⏳ "+q.length+" 張離線單補傳中…";cls="warn"}
+  else if(localOK===false){msg="⚠ 列印小幫手沒有回應：請確認黑色視窗有開著（出單、開錢箱都靠它）";cls="warn"}
+  var b=$("offBanner");b.textContent=msg;b.className=msg?cls:"hidden";
 }
 function netFail(e){$("net").className="off";throw e}
 function loadProducts(){
@@ -344,7 +401,8 @@ $("loginBtn").onclick=doLogin;$("pw").onkeydown=function(e){if(e.key==="Enter")d
 function start(){
   $("login").classList.add("hidden");$("app").classList.remove("hidden");
   try{products=JSON.parse(store.get("mgPosProducts")||"[]");renderMenu()}catch(e){}
-  renderSound();tryAutoSound();renderHeld();loadProducts();refresh(true).then(pollLoop);
+  renderSound();tryAutoSound();renderHeld();renderNet();checkLocal();loadProducts();refresh(true).then(pollLoop);
+  if(!window._localTimer)window._localTimer=setInterval(checkLocal,30000);   // 每 30 秒確認列印小幫手還活著
   if(!window._menuTimer)window._menuTimer=setInterval(loadProducts,5*60000);   // 重新登入時不要重複開計時器
 }
 
@@ -573,7 +631,15 @@ function openPay(ctx){
     if(busy)return;busy=true;
     var btns=$("dlg").querySelectorAll("button");Array.prototype.forEach.call(btns,function(b){b.disabled=true});
     ctx.go(paid).then(function(res){busy=false;ctx.done(res,paid)}).catch(function(e){
-      busy=false;toast(e.message||"送出失敗");
+      busy=false;
+      // 連不上雲端：新單改用離線出單（逾時的話單可能其實已經送出，先問一下）
+      if(e.offline&&ctx.offline&&(!e.timeout||confirm("雲端回應太慢，這張單可能已經送出了。\n要改用離線出單嗎？\n\n※ 如果其實已經送出，廚房會多一張單"))){
+        busy=true;netDown=true;renderNet();
+        ctx.offline(paid).then(function(res){busy=false;ctx.done(res,paid)});
+        return;
+      }
+      if(e.offline&&!ctx.offline){toast("網路斷線，線上訂單暫時不能收款：可以先收錢、按上方「錢箱」開錢箱，網路恢復後再按收款");draw();return}
+      toast(e.message||"送出失敗");
       if(/售完|已更新|下架|價格/.test(e.message||""))loadProducts();
       draw();
     });
@@ -600,13 +666,30 @@ function checkout(){
     go:function(paid){
       var order={name:$("custName").value.trim()||"現場客",phone:"",pickup:mode,tableNumber:mode==="內用"?($("tableNo").value.trim()||"櫃台"):"",note:$("note").value.trim(),items:items,total:total};
       if(paid)order.paid=paid;
-      return api("newOrder",{pos:true,order:order,requestId:rid}).catch(netFail);
+      var cash=!!(paid&&paid.method==="現金");
+      return api("newOrder",{pos:true,order:order,requestId:rid,localDrawer:cash&&localOK===true}).catch(netFail);
+    },
+    offline:function(paid){
+      var no=nextLocalNo(),now=new Date(),hm=("0"+now.getHours()).slice(-2)+":"+("0"+now.getMinutes()).slice(-2);
+      var name=$("custName").value.trim()||"現場客",table=mode==="內用"?($("tableNo").value.trim()||"櫃台"):"",note=$("note").value.trim();
+      var priced=cart.map(function(l){return {id:l.p.id,name:l.p.name,category:l.p.category,price:unitOf(l),basePrice:Number(l.p.price),qty:l.qty,options:l.opts,optionText:optText(l),itemNote:l.note||""}});
+      var pd=paid?{m:paid.method,r:paid.received,c:paid.received-total}:null;
+      var lo={id:"OFF"+todayTW().replace(/-/g,"").slice(2)+no,name:name,phone:"",pickup:mode,pickupTime:mode==="自取"?hm:"",pickupDate:todayTW(),
+        tableNumber:table,note:note,items:priced,total:total,paid:pd,createdAt:now.toISOString()};
+      // 先存起來（網路恢復後補傳），再叫本機小幫手出單、開錢箱
+      var q=offlineQ();q.push({rid:rid,no:no,order:{name:"離線"+no+" "+name,phone:"",pickup:mode,pickupTime:lo.pickupTime,tableNumber:table,note:note,items:priced,total:total,paid:paid||undefined}});saveQ(q);
+      return local("/print",{order:lo,drawer:!!pd&&pd.m==="現金"},30000).then(function(){return {id:lo.id,paid:pd,offline:true}},
+        function(e){return {id:lo.id,paid:pd,offline:true,printError:e.message}});
     },
     done:function(res,paid){
       bumpCounts(items);renderMenu();
       var h='<h3>已送單</h3><div class="c"><div class="done"><div style="color:#777">取餐號碼</div><div class="no">#'+esc(String(res.id).slice(-4))+'</div>'+
         (paid&&paid.method==="現金"&&res.paid?'<div class="big" style="font-size:36px;color:var(--red)">找零 '+money(res.paid.c)+'</div>':'')+
-        '<div style="color:#777;margin-top:6px">'+(paid?"已收款 "+esc(paid.method):"尚未收款（可在「未收款」收）")+'</div></div></div><div class="f"><button id="nx" class="primary">下一單</button></div>';
+        '<div style="color:#777;margin-top:6px">'+(paid?"已收款 "+esc(paid.method):"尚未收款（可在「未收款」收）")+'</div>'+
+        (res.offline?'<div style="color:#c0392b;font-weight:800;margin-top:8px">📴 離線單：網路恢復後會自動補傳到雲端</div>':'')+
+        (res.printError?'<div style="color:#c0392b;font-weight:800;margin-top:4px">⚠ '+esc(res.printError)+'，請手寫單給廚房</div>':'')+
+        '</div></div><div class="f"><button id="nx" class="primary">下一單</button></div>';
+      if(!res.offline&&paid&&paid.method==="現金"&&localOK===true)openDrawerNow();
       $("dlg").className="dlg";$("dlg").setAttribute("data-lock","1");$("dlg").innerHTML=h;
       $("nx").onclick=function(){closeDlg()};$("nx").focus();
       resetOrder();refresh(true);
@@ -624,8 +707,8 @@ function computeUnpaid(){
 }
 function payExisting(o){
   openPay({total:o.total,orderId:o.id,
-    go:function(paid){return api("markPaid",{id:o.id,method:paid.method,received:paid.received}).catch(netFail)},
-    done:function(res,paid){closeDlg();toast("已收款 "+money(o.total)+(paid.method==="現金"&&res.paid?"，找零 "+money(res.paid.c):""));refresh(true)}
+    go:function(paid){return api("markPaid",{id:o.id,method:paid.method,received:paid.received,localDrawer:paid.method==="現金"&&localOK===true}).catch(netFail)},
+    done:function(res,paid){closeDlg();if(paid.method==="現金"&&localOK===true)openDrawerNow();toast("已收款 "+money(o.total)+(paid.method==="現金"&&res.paid?"，找零 "+money(res.paid.c):""));refresh(true)}
   });
 }
 function showUnpaid(){
@@ -643,7 +726,9 @@ function showUnpaid(){
   });
 }
 $("unpaidBtn").onclick=showUnpaid;
-$("drawerBtn").onclick=function(){api("openDrawer").then(function(){toast("已通知開錢箱")}).catch(function(e){toast(e.message||"失敗")})};
+$("drawerBtn").onclick=function(){local("/drawer").then(function(){toast("錢箱已打開")},function(){
+  api("openDrawer").then(function(){toast("已通知開錢箱（約 5 秒）")}).catch(function(e){toast("錢箱打不開："+(e.message||"失敗")+"，請用鑰匙打開")});
+})};
 $("reloadBtn").onclick=function(){loadProducts().then(function(){toast("菜單已更新")})};
 
 /* ---------- 關閉／登出（觸控螢幕沒有鍵盤滑鼠也能操作） ---------- */
@@ -810,6 +895,8 @@ function refresh(manual){
   // 帶上目前的版本號：訂單沒變動時後端只回 changed:false，不用重讀整張表
   return api("orders",{since:manual?"":ordersVer}).then(function(j){
     ordersVer=j.ver||"";
+    if(netDown){netDown=false;renderNet();toast("網路已恢復")}
+    syncOffline();
     if(j.changed===false){$("live").classList.remove("off");$("net").className="";$("updated").textContent="已同步 "+hhmm(new Date())+"（約每 10 秒自動更新）";return}
     var list=j.orders||[],json=JSON.stringify(list),ids=new Set(list.map(function(o){return String(o.id)}));
     if(knownIds){
@@ -821,6 +908,7 @@ function refresh(manual){
     $("live").classList.remove("off");$("net").className="";$("updated").textContent="已同步 "+hhmm(new Date())+"（約每 10 秒自動更新）";
   }).catch(function(e){
     $("live").classList.add("off");$("net").className="off";$("updated").textContent="連線失敗，自動重試中："+e.message;
+    if(e.offline&&!netDown){netDown=true;renderNet()}
     if(authFailed(e))logoutTo("登入已過期，請重新登入");
   });
 }
@@ -935,6 +1023,10 @@ document.addEventListener("keydown",function(e){
 window.addEventListener("beforeunload",function(e){if(cart.length&&!closing){e.preventDefault();e.returnValue=""}});
 
 renderCart();
+// 讓瀏覽器把收銀頁存一份在電腦裡：斷網時用 pos.bat 打開也看得到畫面
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
+window.addEventListener("online",function(){refresh(true)});
+window.addEventListener("offline",function(){netDown=true;renderNet()});
 if(token)api("check").then(start).catch(function(e){if(authFailed(e))logoutTo();else start()});else showLogin();
 </script>
 </body>
