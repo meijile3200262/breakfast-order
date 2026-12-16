@@ -172,9 +172,46 @@ footer{text-align:center;color:#9a9385;font-size:12.5px;padding:34px 16px 10px;l
  .body{padding:9px 10px 11px}.hero h1{font-size:22px}.hero-in{padding:22px 18px 18px}
  .logo small{display:none}
 }
+
+/* 網址搬家公告彈窗 */
+.mv{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:#14231acc;backdrop-filter:blur(3px)}
+.mv-box{width:100%;max-width:380px;background:var(--paper);border-radius:24px;padding:28px 24px 24px;text-align:center;box-shadow:0 20px 60px #0006;border-top:6px solid var(--gold)}
+.mv-ico{font-size:40px;line-height:1}
+.mv-box h2{margin:10px 0 8px;font-size:21px;color:var(--green);letter-spacing:1px}
+.mv-box p{margin:0 0 10px;font-size:14.5px;line-height:1.7;color:var(--ink)}
+.mv-url{display:block;margin:14px 0 18px;padding:11px 12px;border-radius:12px;background:var(--green-soft);color:var(--green);font-weight:800;font-size:15px;word-break:break-all}
+.mv-go{display:block;width:100%;padding:14px;border-radius:14px;background:var(--green);color:#fff;font-weight:900;font-size:16px;letter-spacing:1px;text-decoration:none;box-shadow:0 6px 16px #1f4d3640}
+.mv-go:active{transform:scale(.98)}
+.mv-cd{margin:12px 0 0!important;font-size:13px!important;color:var(--muted)!important}
+.mv-cd b{color:var(--red);font-size:15px}
 </style>
 </head>
 <body>
+<div class="mv" id="mvModal" role="dialog" aria-modal="true" aria-labelledby="mvTitle">
+  <div class="mv-box">
+    <div class="mv-ico">📢</div>
+    <h2 id="mvTitle">網址搬家囉！</h2>
+    <p>因政策原因，舊網址已停止使用。<br>美吉樂已將網址更改為：</p>
+    <span class="mv-url">https://meijile.pages.dev/</span>
+    <a class="mv-go" href="https://meijile.pages.dev/">立即前往新網址 →</a>
+    <p class="mv-cd" id="mvCd"><b id="mvSec">5</b> 秒後自動跳轉…</p>
+  </div>
+</div>
+<script>
+(function(){
+  var m=document.getElementById("mvModal");
+  var NEW="https://meijile.pages.dev/";
+  // 已經在新網址上就不顯示彈窗
+  if(location.hostname==="meijile.pages.dev"){m.remove();return;}
+  document.documentElement.style.overflow="hidden";
+  var n=5,sec=document.getElementById("mvSec"),timer=setInterval(function(){
+    n--;
+    if(n<=0){clearInterval(timer);location.href=NEW;return;}
+    sec.textContent=n;
+  },1000);
+})();
+</script>
+
 <div class="top">
  <div class="wrap bar">
   <a class="logo" href="#" id="home" aria-label="美吉樂早午餐">
